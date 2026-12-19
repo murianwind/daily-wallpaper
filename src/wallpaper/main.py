@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import (
     cf_client,
+    composition,
     history,
     image_post,
     moon_phase,
@@ -21,10 +22,12 @@ from . import (
     weather,
 )
 from .config import (
+    COMPOSITION_ATTEMPTS,
     DEFAULT_MODEL,
     GEN_HEIGHT,
     GEN_WIDTH,
     KST,
+    MAX_IMBALANCE,
     MOON_VISIBLE_CONDITIONS,
     SKY_SIDES,
     SLOTS,
@@ -33,7 +36,6 @@ from .config import (
 )
 from .moon_painter import Moon
 from .precipitation import precipitation_for
-from .sky_clouds import clouds_for
 
 logger = logging.getLogger(__name__)
 
@@ -107,14 +109,17 @@ def run(
     logger.info("slot=%s spot=%s weather=%s season=%s", slot, spot.id, condition, season)
 
     try:
-        raw = generate(
-            prompt,
-            account_id=settings.account_id,
-            api_token=settings.api_token,
-            model=settings.model,
-            width=GEN_WIDTH,
-            height=GEN_HEIGHT,
-            seed=seed,
+        raw, seed = _generate_balanced(
+            lambda attempt_seed: generate(
+                prompt,
+                account_id=settings.account_id,
+                api_token=settings.api_token,
+                model=settings.model,
+                width=GEN_WIDTH,
+                height=GEN_HEIGHT,
+                seed=attempt_seed,
+            ),
+            seed,
         )
         jpeg = image_post.to_wallpaper(
             raw,
@@ -122,7 +127,6 @@ def run(
             WALLPAPER_HEIGHT,
             _visible_moon(slot, condition, moon, sky_side),
             precipitation_for(condition, seed),
-            clouds_for(condition, seed),
         )
     except (cf_client.GenerationError, image_post.ImageProcessingError) as exc:
         logger.error("wallpaper generation failed: %s", exc)
@@ -152,6 +156,31 @@ def run(
         },
     )
     return 0
+
+
+def _generate_balanced(generate_with_seed, seed: int) -> tuple[bytes, int]:
+    """Generate until the composition is good, else keep the least unbalanced picture.
+
+    Returns the picture and the seed that made it. A failure after the first picture was received
+    is not fatal: the best picture so far is used.
+    """
+    best: tuple[float, bytes, int] | None = None
+    for attempt in range(COMPOSITION_ATTEMPTS):
+        attempt_seed = seed + attempt
+        try:
+            raw = generate_with_seed(attempt_seed)
+        except cf_client.GenerationError:
+            if best is None:
+                raise
+            logger.warning("regeneration failed, using the best picture so far")
+            break
+        score = composition.imbalance(raw)
+        logger.info("composition imbalance=%.2f (attempt %d)", score, attempt + 1)
+        if best is None or score < best[0]:
+            best = (score, raw, attempt_seed)
+        if score <= MAX_IMBALANCE:
+            break
+    return best[1], best[2]
 
 
 def _opposite_side(side: str) -> str:

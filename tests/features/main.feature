@@ -56,7 +56,7 @@ Feature: 배경화면 생성 실행
   Scenario: 설정된 모델과 생성 해상도로 생성기를 호출한다
     Given 정상 설정과 정상 동작하는 생성기
     When day 시간대로 2026-11-19 에 실행한다
-    Then 생성기는 모델 "@cf/test/model" 과 1104x1600 크기로 호출되었다
+    Then 생성기는 모델 "@cf/test/model" 과 768x1664 크기로 호출되었다
 
   Scenario: 연달아 실행해도 이전 실행의 명승지는 다시 나오지 않는다
     Given 정상 설정과 정상 동작하는 생성기
@@ -169,14 +169,27 @@ Feature: 배경화면 생성 실행
       | overcast     | 없다   |
       | fog          | 없다   |
 
-  Scenario Outline: 날씨에 따라 위쪽 하늘의 구름 무늬 세기가 다르다
-    Given 정상 설정과 정상 동작하는 생성기
-    And 날씨가 "<weather>" 으로 조회된다
+  Scenario: 구도가 어긋난 그림이면 다시 생성해서 쓴다
+    Given 정상 설정과 처음엔 구도가 어긋나고 다음엔 구도가 맞는 그림을 주는 생성기
     When day 시간대로 2026-11-20 에 실행한다
-    Then latest.jpg 위쪽 하늘의 가로 밝기 변화는 <result>
+    Then 종료 코드는 0 이다
+    And 두 번의 생성 시드가 서로 다르고 latest.json 에 마지막 시드가 기록된다
 
-    Examples:
-      | weather  | result |
-      | overcast | 크다   |
-      | clear    | 작다   |
+  Scenario: 구도가 맞는 그림이면 한 번만 생성한다
+    Given 정상 설정과 정상 동작하는 생성기
+    When day 시간대로 2026-11-20 에 실행한다
+    Then 생성기는 1번 불렸다
 
+  Scenario: 계속 어긋나면 점수가 가장 낮은 그림으로 배경화면을 만든다
+    Given 정상 설정과 매번 구도가 어긋나지만 점수가 다른 그림을 주는 생성기
+    When day 시간대로 2026-11-20 에 실행한다
+    Then 종료 코드는 0 이다
+    And 생성기는 3번 불렸다
+    And latest.json 의 시드는 점수가 가장 낮았던 생성의 시드이다
+
+  Scenario: 다시 생성하다 실패해도 이미 받은 그림으로 배경화면을 만든다
+    Given 정상 설정과 처음엔 구도가 어긋난 그림을 주고 그다음엔 실패하는 생성기
+    When day 시간대로 2026-11-20 에 실행한다
+    Then 종료 코드는 0 이다
+    And 생성기는 2번 불렸다
+    And out 폴더에 1179x2556 크기의 latest.jpg 가 있다

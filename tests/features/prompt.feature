@@ -41,11 +41,28 @@ Feature: 프롬프트 조립
     Then 프롬프트에 "distant panoramic view" 가 들어 있다
     And 프롬프트에 "seen from far away" 가 들어 있다
 
-  Scenario: 하늘 윗부분은 비워 두도록 요구한다
-    Given 박연폭포 명승지
+  Scenario: 위쪽은 빈 먹 하늘로 비워 두도록 요구한다
+    Given 비로봉 명승지
     When day 시간대, autumn 계절, clear 날씨로 프롬프트를 만든다
-    Then 프롬프트에 "empty sky" 가 들어 있다
-    And 프롬프트에 "upper third" 가 들어 있지 않다
+    Then 프롬프트에 "upper third of the frame is a vast empty ink wash sky" 가 들어 있다
+    And 프롬프트에 "no mountains, no trees" 가 들어 있다
+
+  Scenario: 주요 대상은 세로 가운데에 놓도록 요구한다
+    Given 비로봉 명승지
+    When day 시간대, autumn 계절, clear 날씨로 프롬프트를 만든다
+    Then 프롬프트에 "between 35 and 70 percent of the height" 가 들어 있다
+
+  Scenario: 아래쪽은 중요한 것 없이 조용하게 두도록 요구한다
+    Given 비로봉 명승지
+    When night 시간대, winter 계절, clear 날씨로 프롬프트를 만든다
+    Then 프롬프트에 "bottom quarter" 가 들어 있다
+    And 프롬프트에 "nothing important" 가 들어 있다
+
+  Scenario: 폭포 장면에는 하늘과 배치 요구가 물줄기 요구와 함께 들어간다
+    Given 박연폭포 명승지
+    When night 시간대, winter 계절, snow 날씨로 프롬프트를 만든다
+    Then 프롬프트에 "upper third of the frame" 가 들어 있다
+    And 프롬프트에 "waterfall's stream" 가 들어 있다
 
   Scenario Outline: 폭포 장면은 물줄기를 고른 쪽 3분의 1에 두고 가운데는 피한다
     Given 박연폭포 명승지
