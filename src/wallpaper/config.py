@@ -21,7 +21,7 @@ EDGE_TRIM_RATIO = 0.07
 # is dimmed (TOP_DIM_RATIO of its brightness at the very top edge, fading to none at the band's
 # bottom edge) to keep white iOS text readable.
 TOP_DIM_BAND_RATIO = 0.30
-TOP_DIM_RATIO = 0.8
+TOP_DIM_RATIO = 0.7
 # Where the model is asked to put things (fractions of the height), and how the result is judged:
 # the detail (edge density) in the top band and in the bottom band must stay below
 # MAX_IMBALANCE times the detail in the middle band, where the subject belongs. The top band is the
@@ -29,7 +29,7 @@ TOP_DIM_RATIO = 0.8
 COMPOSITION_TOP_END = 0.25
 COMPOSITION_MIDDLE = (0.35, 0.70)
 COMPOSITION_BOTTOM_START = 0.78
-MAX_IMBALANCE = 0.6
+MAX_IMBALANCE = 0.5
 # A nearly flat middle band must not turn the ratio into noise (edge levels, 0-255).
 MIN_MIDDLE_DETAIL = 1.0
 # Gaussian blur radius applied before measuring edges, so paper grain does not count as detail.
