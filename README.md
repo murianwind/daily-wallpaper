@@ -94,7 +94,7 @@ vulture src               # 데드코드 점검
 ```
 
 모듈은 각각 한 가지 책임만 가집니다: `spot_selector`(선택) · `weather`(날씨) · `prompt_builder`(프롬프트) ·
-`cf_client`(생성·재시도) · `image_post`(후처리) · `notifier`(알림) · `main`(조립).
+`cf_client`(생성·재시도) · `image_post`(후처리) · `composition`(구도 점수) · `notifier`(알림) · `main`(조립).
 
 ## 출처 표기
 
