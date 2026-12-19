@@ -14,7 +14,6 @@ STYLE = (
     "vertical "
     "hanging-scroll composition, distant panoramic view seen from far away, "
     "a wide vista where the whole landscape appears small in a vast open space, "
-    "calm empty sky above the mountains, "
     "painting fills the whole canvas edge to edge, no frame, no paper margin, "
     "no text, no seals, no signature, no border."
 )
@@ -96,8 +95,18 @@ def build_prompt(spot: Spot, slot: str, season: str, condition: str, stream_side
     return (
         f"{STYLE} Scene: {spot.visual}. Season: {season_phrase}. "
         f"Weather: {weather_phrase}. Time: {time_phrase}. "
-        f"{_SKY_PHRASES[slot]}{_composition_phrase(spot, stream_side)}"
+        f"{_SKY_PHRASES[slot]}{_LAYOUT_PHRASE}{_composition_phrase(spot, stream_side)}"
     )
+
+
+# Keeps the subject in the middle of the screen: the lock-screen clock and home-screen icons cover
+# the top, and the widgets and dock cover the bottom (see config.COMPOSITION_*).
+_LAYOUT_PHRASE = (
+    " Layout: the upper third of the frame is a vast empty ink wash sky of drifting mist and soft "
+    "clouds, with no mountains, no trees and no rocks; the main subject sits in the middle of the "
+    "frame, between 35 and 70 percent of the height; the bottom quarter is quiet low mist or still "
+    "water with nothing important in it."
+)
 
 
 def _composition_phrase(spot: Spot, stream_side: str) -> str:

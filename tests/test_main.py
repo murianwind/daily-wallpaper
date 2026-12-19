@@ -1,13 +1,14 @@
 import dataclasses
+import io
 import json
 import random
 from datetime import date, datetime
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageDraw, ImageStat
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from support import Recorder, capture, png_bytes
-from wallpaper import cf_client, config, main, spot_selector
+from wallpaper import cf_client, composition, config, main, spot_selector
 from wallpaper.config import SLOTS
 
 scenarios("features/main.feature")
@@ -15,6 +16,7 @@ scenarios("features/main.feature")
 REQUIRED_ENV = {"CF_ACCOUNT_ID": "account", "CF_API_TOKEN": "token"}
 WEBHOOK = "https://discord.test/hook"
 LATEST_URL = "https://pages.test/latest.json"
+BALANCED = png_bytes(768, 1664, color=140, mode="L")
 
 
 def _now(day="2026-11-19", hour=6, minute=0):
@@ -162,7 +164,7 @@ def _custom(ctx):
 
 @given("정상 설정과 정상 동작하는 생성기")
 def _healthy(ctx, tmp_path, real_spots_path):
-    _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: png_bytes(880, 1920))
+    _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: BALANCED)
 
 
 @given("정상 설정과 항상 실패하는 생성기")
@@ -427,22 +429,51 @@ def _no_precipitation(ctx):
     assert _bright_dot_ratio(ctx) < 0.0005
 
 
-def _sky_row_variation(ctx):
-    with Image.open(ctx["settings"].out_dir / "latest.jpg") as image:
-        gray = image.convert("L")
-        blank = round(gray.height * config.TOP_BLANK_RATIO)
-        spreads = [
-            ImageStat.Stat(gray.crop((0, y, gray.width, y + 1))).stddev[0]
-            for y in range(0, blank, 8)
-        ]
-        return sum(spreads) / len(spreads)
+def _picture_with_busy_top(top_spacing):
+    """A grey picture with bars across the middle and, at `top_spacing`, across the top band."""
+    image = Image.new("L", (768, 1664), 140)
+    draw = ImageDraw.Draw(image)
+    for x in range(0, image.width, 40):
+        draw.rectangle((x, 665, x + 9, 1080), fill=30)
+    for x in range(0, image.width, top_spacing):
+        draw.rectangle((x, 80, x + 9, 365), fill=30)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
-@then("latest.jpg 위쪽 하늘의 가로 밝기 변화는 크다")
-def _heavy_clouds(ctx):
-    assert _sky_row_variation(ctx) > 5
+@given("정상 설정과 처음엔 구도가 어긋나고 다음엔 구도가 맞는 그림을 주는 생성기")
+def _unbalanced_then_balanced(ctx, tmp_path, real_spots_path):
+    pictures = [_picture_with_busy_top(14), BALANCED]
+    _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: pictures[n - 1])
 
 
-@then("latest.jpg 위쪽 하늘의 가로 밝기 변화는 작다")
-def _light_clouds(ctx):
-    assert _sky_row_variation(ctx) < 3
+@given("정상 설정과 매번 구도가 어긋나지만 점수가 다른 그림을 주는 생성기")
+def _always_unbalanced(ctx, tmp_path, real_spots_path):
+    # Scores differ per call: the second picture (fewest top bars) is the least unbalanced.
+    pictures = [_picture_with_busy_top(spacing) for spacing in (20, 30, 14)]
+    ctx["scores"] = [composition.imbalance(raw) for raw in pictures]
+    _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: pictures[n - 1])
+
+
+@given("정상 설정과 처음엔 구도가 어긋난 그림을 주고 그다음엔 실패하는 생성기")
+def _unbalanced_then_failing(ctx, tmp_path, real_spots_path):
+    def responder(number, *args, **kwargs):
+        if number == 1:
+            return _picture_with_busy_top(14)
+        raise cf_client.GenerationError("boom")
+
+    _prepare(ctx, tmp_path, real_spots_path, responder)
+
+
+@then(parsers.parse("생성기는 {times:d}번 불렸다"))
+def _generator_calls(ctx, times):
+    assert len(ctx["generate"].calls) == times
+
+
+@then("latest.json 의 시드는 점수가 가장 낮았던 생성의 시드이다")
+def _best_seed_recorded(ctx):
+    scores = ctx["scores"]
+    assert all(score > config.MAX_IMBALANCE for score in scores)
+    best = scores.index(min(scores))
+    assert _written(ctx)["seed"] == ctx["generate"].calls[best][1]["seed"]

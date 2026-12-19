@@ -1,10 +1,9 @@
 """Turn the raw generated image into an iPhone-sized grayscale JPEG.
 
-The picture is trimmed and fitted into the lower part of the screen. If it is too bright (so iOS
-would show dark text) its tones are compressed to a dark range, keeping detail. The top third is a
-blank sky drawn fresh from one tone of the picture's top rows plus weather-dependent clouds (nothing
-of the picture is copied into it), dimmed towards the top. Rain or snow is painted over everything,
-then the moon, so the darkening does not dim them.
+The whole painting (sky included) comes from the model. It is trimmed and fitted to the screen, its
+top part is dimmed so the clock and icons stay readable in white, and if it is too bright (so iOS
+would show dark text) its tones are compressed to a dark range, keeping detail. Rain or snow is
+painted over it, then the moon, so the darkening does not dim them.
 """
 
 import io
@@ -15,15 +14,11 @@ from .config import (
     EDGE_TRIM_RATIO,
     MAX_MEAN_BRIGHTNESS,
     MIN_BLACK_LEVEL,
-    SKY_TONE_QUANTILE,
-    SKY_TONE_ROWS,
-    TOP_BLANK_RATIO,
+    TOP_DIM_BAND_RATIO,
     TOP_DIM_RATIO,
-    TOP_FADE_RATIO,
 )
 from .moon_painter import Moon, paint_moon
 from .precipitation import Precipitation, paint_precipitation
-from .sky_clouds import Clouds, add_clouds
 
 JPEG_QUALITY = 92
 _OPAQUE = 255
@@ -33,27 +28,23 @@ class ImageProcessingError(RuntimeError):
     """The generated data could not be read as an image."""
 
 
+def open_gray(raw: bytes) -> Image.Image:
+    """Decode generated image bytes into an 8-bit grayscale image."""
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            return source.convert("L")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ImageProcessingError("generated data is not a valid image") from exc
+
+
 def to_wallpaper(
     raw: bytes,
     width: int,
     height: int,
     moon: Moon | None = None,
     precipitation: Precipitation | None = None,
-    clouds: Clouds | None = None,
 ) -> bytes:
-    try:
-        with Image.open(io.BytesIO(raw)) as source:
-            image = source.convert("L")
-    except (UnidentifiedImageError, OSError) as exc:
-        raise ImageProcessingError("generated data is not a valid image") from exc
-
-    blank_height = round(height * TOP_BLANK_RATIO)
-    fade = round(height * TOP_FADE_RATIO)
-    picture = _compress_tones(_cover_fit(_trim_edges(image), width, height - blank_height))
-
-    canvas = Image.new("L", (width, height))
-    canvas.paste(_sky(picture, blank_height, fade, clouds), (0, 0))
-    canvas.paste(picture, (0, blank_height), _fade_mask(picture, fade))
+    canvas = _compress_tones(_dim_top(_cover_fit(_trim_edges(open_gray(raw)), width, height)))
     if precipitation is not None:
         paint_precipitation(canvas, precipitation)
     if moon is not None:
@@ -93,45 +84,13 @@ def _compress_tones(image: Image.Image) -> Image.Image:
     return image.point([round(MIN_BLACK_LEVEL + scale * level) for level in range(256)])
 
 
-def _sky(picture: Image.Image, blank_height: int, fade: int, clouds: Clouds | None) -> Image.Image:
-    """The sky for the `blank_height` rows above the picture plus `fade` rows under its top.
-
-    It is drawn fresh, never copied from the picture: one flat tone taken from the picture's top
-    rows, plus procedural clouds. The extra `fade` rows are what
-    the picture fades in over, so the sky meets it without a visible line. Only the blank part is
-    dimmed towards the top, so it stays dark enough for white text.
-    """
-    sky = _tone_field(picture, blank_height + fade)
-    if clouds is not None:
-        sky = add_clouds(sky, clouds)
-
-    ramp = Image.linear_gradient("L").resize((picture.width, blank_height))
+def _dim_top(image: Image.Image) -> Image.Image:
+    """Darken the top band: TOP_DIM_RATIO of the brightness at the top edge, none at its end."""
+    band = round(image.height * TOP_DIM_BAND_RATIO)
+    ramp = Image.linear_gradient("L").resize((image.width, band))
     dimming = ramp.point(
         lambda v: round(_OPAQUE * (TOP_DIM_RATIO + (1 - TOP_DIM_RATIO) * v / _OPAQUE))
     )
-    blank = sky.crop((0, 0, picture.width, blank_height))
-    sky.paste(ImageChops.multiply(blank, dimming), (0, 0))
-    return sky
-
-
-def _tone_field(picture: Image.Image, height: int) -> Image.Image:
-    """A flat field of the sky tone: the picture's top rows' brightness at SKY_TONE_QUANTILE.
-
-    A high quantile ignores dark trees or peaks that touch the top edge, which would otherwise pull
-    the sky dark on that side.
-    """
-    histogram = picture.crop((0, 0, picture.width, SKY_TONE_ROWS)).histogram()
-    wanted = picture.width * SKY_TONE_ROWS * SKY_TONE_QUANTILE
-    seen = 0
-    for level, count in enumerate(histogram):
-        seen += count
-        if seen >= wanted:
-            return Image.new("L", (picture.width, height), level)
-    return Image.new("L", (picture.width, height), len(histogram) - 1)
-
-
-def _fade_mask(picture: Image.Image, fade: int) -> Image.Image:
-    """Opaque everywhere except the first `fade` rows, which ramp from transparent to opaque."""
-    mask = Image.new("L", picture.size, _OPAQUE)
-    mask.paste(Image.linear_gradient("L").resize((picture.width, fade)), (0, 0))
-    return mask
+    dimmed = image.copy()
+    dimmed.paste(ImageChops.multiply(image.crop((0, 0, image.width, band)), dimming), (0, 0))
+    return dimmed
