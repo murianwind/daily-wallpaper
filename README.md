@@ -93,6 +93,8 @@ ruff check . && ruff format --check .
 vulture src               # 데드코드 점검
 ```
 
+PR 과 main 푸시마다 CI(`.github/workflows/ci.yml`)가 `lint`(ruff)와 `test`(pytest)를 돌리고, Dependabot 이 pip 의존성과 액션 버전을 주마다 확인합니다.
+
 모듈은 각각 한 가지 책임만 가집니다: `spot_selector`(선택) · `weather`(날씨) · `prompt_builder`(프롬프트) ·
 `cf_client`(생성·재시도) · `image_post`(후처리) · `composition`(구도 점수) · `notifier`(알림) · `main`(조립).
 
