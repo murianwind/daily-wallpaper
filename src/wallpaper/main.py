@@ -27,6 +27,7 @@ from .config import (
     GEN_HEIGHT,
     GEN_WIDTH,
     KST,
+    MAX_ATTEMPTS,
     MAX_IMBALANCE,
     MOON_VISIBLE_CONDITIONS,
     SKY_SIDES,
@@ -167,22 +168,22 @@ def _generate_balanced(generate_with_seed, seed: int) -> tuple[bytes, int]:
     """Generate until the composition is good, else keep the least unbalanced picture.
 
     Returns the picture and the seed that made it. A failure after the first picture was received
-    is not fatal: the best picture so far is used.
+    is not fatal: the best picture so far is used. Each attempt starts MAX_ATTEMPTS seeds after the
+    previous one, because the generator's own retries use the seeds in between.
     """
     best: tuple[float, bytes, int] | None = None
     for attempt in range(COMPOSITION_ATTEMPTS):
-        attempt_seed = seed + attempt
         try:
-            raw = generate_with_seed(attempt_seed)
+            generated = generate_with_seed(seed + attempt * MAX_ATTEMPTS)
         except cf_client.GenerationError:
             if best is None:
                 raise
             logger.warning("regeneration failed, using the best picture so far")
             break
-        score = composition.imbalance(raw)
+        score = composition.imbalance(generated.image)
         logger.info("composition imbalance=%.2f (attempt %d)", score, attempt + 1)
         if best is None or score < best[0]:
-            best = (score, raw, attempt_seed)
+            best = (score, generated.image, generated.seed)
         if score <= MAX_IMBALANCE:
             break
     return best[1], best[2]

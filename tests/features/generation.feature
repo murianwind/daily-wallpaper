@@ -47,6 +47,12 @@ Feature: 이미지 생성 요청 (Cloudflare Workers AI)
     When 프롬프트로 이미지를 생성한다
     Then 시도마다 seed 가 서로 다르고 첫 seed 는 100 이다
 
+  Scenario: 실제로 이미지를 만든 seed 를 함께 돌려준다
+    Given Cloudflare가 처음 1번은 HTTP 500 을 돌려주고 그다음에 성공한다
+    When 프롬프트로 이미지를 생성한다
+    Then 이미지 바이트를 받는다
+    And 돌려받은 seed 는 101 이다
+
   Scenario: 응답에 이미지가 없으면 재시도 없이 실패한다
     Given Cloudflare가 200 이지만 이미지가 없는 응답을 준다
     When 프롬프트로 이미지를 생성한다

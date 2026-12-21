@@ -93,7 +93,12 @@ def _generate(post, ctx):
 @then("이미지 바이트를 받는다")
 def _got_image(ctx):
     assert ctx["error"] is None
-    assert ctx["result"] == IMAGE
+    assert ctx["result"].image == IMAGE
+
+
+@then(parsers.parse("돌려받은 seed 는 {seed:d} 이다"))
+def _returned_seed(ctx, seed):
+    assert ctx["result"].seed == seed
 
 
 @then(parsers.parse("요청은 {count:d}번 보냈다"))

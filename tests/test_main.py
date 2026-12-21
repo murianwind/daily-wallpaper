@@ -29,9 +29,21 @@ def _settings(tmp_path, real_spots_path):
     return main.load_settings(env, real_spots_path, tmp_path / "site")
 
 
+def _generated(responder):
+    """Fake generator: a responder that returns bytes made them with the seed it was given."""
+
+    def generate(number, *args, **kwargs):
+        result = responder(number, *args, **kwargs)
+        if isinstance(result, bytes):
+            return cf_client.GeneratedImage(image=result, seed=kwargs["seed"])
+        return result
+
+    return generate
+
+
 def _prepare(ctx, tmp_path, real_spots_path, generate):
     ctx["settings"] = _settings(tmp_path, real_spots_path)
-    ctx["generate"] = Recorder(generate)
+    ctx["generate"] = Recorder(_generated(generate))
     ctx["notify"] = Recorder(lambda n, *a, **k: True)
     ctx["fetch"] = Recorder(lambda n, *a, **k: "clear")
     ctx["deployed"] = []  # what the previous deployment's latest.json says was used recently
@@ -505,3 +517,28 @@ def _best_seed_recorded(ctx):
     assert all(score > config.MAX_IMBALANCE for score in scores)
     best = scores.index(min(scores))
     assert _written(ctx)["seed"] == ctx["generate"].calls[best][1]["seed"]
+
+
+@given("정상 설정과 매번 내부에서 한 번 재시도하고 처음엔 구도가 어긋난 그림을 주는 생성기")
+def _retrying_inside(ctx, tmp_path, real_spots_path):
+    pictures = [_picture_with_busy_top(14), BALANCED]
+
+    def responder(number, *args, **kwargs):
+        return cf_client.GeneratedImage(image=pictures[number - 1], seed=kwargs["seed"] + 1)
+
+    _prepare(ctx, tmp_path, real_spots_path, responder)
+
+
+def _requested_seeds(ctx):
+    return [call[1]["seed"] for call in ctx["generate"].calls]
+
+
+@then("두 번의 생성이 쓸 수 있는 시드 범위가 겹치지 않는다")
+def _seed_ranges_apart(ctx):
+    first, second = _requested_seeds(ctx)
+    assert second - first >= config.MAX_ATTEMPTS
+
+
+@then("latest.json 에 두 번째 생성이 실제로 쓴 시드가 기록된다")
+def _actual_seed_recorded(ctx):
+    assert _written(ctx)["seed"] == _requested_seeds(ctx)[1] + 1
