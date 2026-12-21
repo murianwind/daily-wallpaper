@@ -24,12 +24,19 @@ class Spot:
 
 def load_spots(path: Path) -> list[Spot]:
     items = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(items, list):
+        raise SpotDataError("the spot file must hold a list of spots")
     spots: list[Spot] = []
     seen_ids: set[str] = set()
     for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise SpotDataError(f"spot #{index} must be an object")
         missing = [field for field in _REQUIRED_FIELDS if not item.get(field)]
         if missing:
             raise SpotDataError(f"spot #{index} is missing: {', '.join(missing)}")
+        not_text = [field for field in _REQUIRED_FIELDS if not isinstance(item[field], str)]
+        if not_text:
+            raise SpotDataError(f"spot #{index}: {', '.join(not_text)} must be text")
         if item["id"] in seen_ids:
             raise SpotDataError(f"duplicate spot id: {item['id']}")
         seen_ids.add(item["id"])

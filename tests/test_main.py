@@ -223,6 +223,12 @@ _BROKEN_SPOT_FILES = {
     "JSON 형식이 아니다": "[{not json",
     "한 곳만 담고 있다": json.dumps([{"id": "a", "name_ko": "가", "area": "x", "visual": "v"}]),
     "필수 항목이 빠져 있다": json.dumps([{"id": "a"}, {"id": "b"}]),
+    "목록이 아닌 객체다": json.dumps({"spots": []}),
+    "객체가 아닌 항목을 담고 있다": "[1, 2]",
+    "null 이다": "null",
+    "문자열이 아닌 id 를 담고 있다": json.dumps(
+        [{"id": ["a"], "name_ko": "가", "area": "x", "visual": "v"}]
+    ),
 }
 
 
