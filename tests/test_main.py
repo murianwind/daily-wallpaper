@@ -207,6 +207,21 @@ def _previous(ctx):
     (out_dir / "latest.jpg").write_bytes(b"OLD IMAGE")
 
 
+_BROKEN_SPOT_FILES = {
+    "JSON 형식이 아니다": "[{not json",
+    "한 곳만 담고 있다": json.dumps([{"id": "a", "name_ko": "가", "area": "x", "visual": "v"}]),
+    "필수 항목이 빠져 있다": json.dumps([{"id": "a"}, {"id": "b"}]),
+}
+
+
+@given(parsers.parse("명승지 파일이 {problem}"))
+def _broken_spots(ctx, tmp_path, problem):
+    path = tmp_path / "broken_spots.json"
+    if problem != "없다":
+        path.write_text(_BROKEN_SPOT_FILES[problem], encoding="utf-8")
+    ctx["settings"] = dataclasses.replace(ctx["settings"], spots_path=path)
+
+
 @when(parsers.parse("{slot} 시간대로 {day} 에 실행한다"))
 def _run_once(ctx, slot, day):
     ctx["code"] = _run(ctx, slot, day)
@@ -340,6 +355,19 @@ def _notified(ctx):
     args = ctx["notify"].calls[0][0]
     assert args[0] == WEBHOOK
     assert _spot_in_prompt(ctx).name_ko in args[1]
+
+
+@then("생성기는 호출되지 않았다")
+def _not_generated(ctx):
+    assert ctx["generate"].calls == []
+
+
+@then(parsers.parse('디스코드 알림이 1번 갔고 메시지에 "{text}" 가 들어 있다'))
+def _notified_with(ctx, text):
+    assert len(ctx["notify"].calls) == 1
+    args = ctx["notify"].calls[0][0]
+    assert args[0] == WEBHOOK
+    assert text in args[1]
 
 
 @then(parsers.parse('latest.json 의 달 모양은 "{phase}" 이다'))

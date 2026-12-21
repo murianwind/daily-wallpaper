@@ -97,9 +97,14 @@ def run(
     """Generate one wallpaper. `now` must be in KST. Returns the process exit code."""
     today = now.date()
     rng = rng or random.SystemRandom()
-    spots = spot_selector.load_spots(settings.spots_path)
     recent = fetch_recent(settings.latest_json_url) if settings.latest_json_url else []
-    spot = spot_selector.choose_spot(spots, recent, rng)
+    try:
+        spots = spot_selector.load_spots(settings.spots_path)
+        spot = spot_selector.choose_spot(spots, recent, rng)
+    except (OSError, ValueError) as exc:  # SpotDataError and JSONDecodeError are ValueErrors
+        logger.error("spot data unusable: %s", exc)
+        notify(settings.webhook_url, f"[daily-wallpaper] {today} {slot} 명승지 데이터 오류: {exc}")
+        return 1
     seed = rng.randrange(_SEED_LIMIT)
     sky_side = rng.choice(SKY_SIDES)
     moon = moon_phase.phase_of(now)
