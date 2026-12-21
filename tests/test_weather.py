@@ -61,6 +61,12 @@ def _other_day():
     return _serving(_ics("20261124", _hourly("10시 비")))
 
 
+@given("오늘(2026-11-23) 일정에 설명 줄이 없다", target_fixture="http")
+def _no_description():
+    text = _ics(_TODAY, _hourly("10시 비"))
+    return _serving("".join(line for line in text.splitlines(True) if "DESCRIPTION:" not in line))
+
+
 @given("ics 요청이 연결 오류로 실패한다", target_fixture="http")
 def _connection_error():
     def responder(n, *args, **kwargs):

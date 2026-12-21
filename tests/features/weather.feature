@@ -56,6 +56,11 @@ Feature: 기상청 날씨 캘린더(weather.ics) 조회
     When 10시에 날씨를 조회한다
     Then 조회한 날씨는 "unknown" 이다
 
+  Scenario: 오늘 일정에 설명(DESCRIPTION)이 없으면 unknown 으로 처리한다
+    Given 오늘(2026-11-23) 일정에 설명 줄이 없다
+    When 10시에 날씨를 조회한다
+    Then 조회한 날씨는 "unknown" 이다
+
   Scenario: 형식이 예상과 다르면 unknown 으로 처리한다
     Given ics 가 예상과 다른 내용을 돌려준다
     When 10시에 날씨를 조회한다
