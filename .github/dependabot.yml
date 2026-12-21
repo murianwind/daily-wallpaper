@@ -1,0 +1,16 @@
+# 의존성과 워크플로우 액션 버전을 주마다 확인해 PR 로 올린다.
+# Dependabot PR 은 리뷰 봇이 리뷰하지 않으므로 머지는 직접 정한다.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      pip-dependencies:
+        patterns:
+          - "*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
