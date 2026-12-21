@@ -52,7 +52,10 @@ def _today_description(ics_text: str, now: datetime) -> str:
     uid = f"UID:{now:%Y%m%d}@short_summary"
     for event in unfolded.split("BEGIN:VEVENT")[1:]:
         if uid in event:
-            return event.split("DESCRIPTION:", 1)[1]
+            _, found, description = event.partition("DESCRIPTION:")
+            if not found:
+                raise ValueError("today's event has no description")
+            return description
     raise ValueError("no event for today")
 
 

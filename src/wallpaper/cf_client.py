@@ -3,6 +3,7 @@
 import base64
 import logging
 import time
+from dataclasses import dataclass
 
 import requests
 
@@ -19,6 +20,12 @@ class GenerationError(RuntimeError):
     """Image generation failed for good (retries exhausted or a non-retryable error)."""
 
 
+@dataclass(frozen=True)
+class GeneratedImage:
+    image: bytes
+    seed: int  # the seed of the attempt that succeeded (retries use seed + attempt)
+
+
 def generate_image(
     prompt: str,
     *,
@@ -32,10 +39,11 @@ def generate_image(
     post=requests.post,
     sleep=time.sleep,
     timeout: int = REQUEST_TIMEOUT_SECONDS,
-) -> bytes:
-    """Return the generated image bytes.
+) -> GeneratedImage:
+    """Return the generated image bytes and the seed that made them.
 
-    Retries only on network errors, HTTP 429 and HTTP 5xx; each retry uses a new seed.
+    Retries only on network errors, HTTP 429 and HTTP 5xx; each retry uses a new seed, so the seeds
+    seed .. seed + max_attempts - 1 may be used.
     Error messages deliberately omit URLs and headers because the logs of a public repository
     are public.
     """
@@ -46,11 +54,12 @@ def generate_image(
     for attempt in range(max_attempts):
         if attempt:
             sleep(RETRY_DELAY_SECONDS * attempt)
+        attempt_seed = seed + attempt
         form = {
             "prompt": (None, prompt),
             "width": (None, str(width)),
             "height": (None, str(height)),
-            "seed": (None, str(seed + attempt)),
+            "seed": (None, str(attempt_seed)),
         }
         try:
             response = post(url, headers=headers, files=form, timeout=timeout)
@@ -58,7 +67,7 @@ def generate_image(
             last_error = f"network error ({type(exc).__name__})"
         else:
             if response.status_code == 200:
-                return _decode_image(response)
+                return GeneratedImage(image=_decode_image(response), seed=attempt_seed)
             last_error = f"HTTP {response.status_code}: {response.text[:200]}"
             if not _is_retryable(response.status_code):
                 raise GenerationError(last_error)

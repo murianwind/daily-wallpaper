@@ -29,9 +29,21 @@ def _settings(tmp_path, real_spots_path):
     return main.load_settings(env, real_spots_path, tmp_path / "site")
 
 
+def _generated(responder):
+    """Fake generator: a responder that returns bytes made them with the seed it was given."""
+
+    def generate(number, *args, **kwargs):
+        result = responder(number, *args, **kwargs)
+        if isinstance(result, bytes):
+            return cf_client.GeneratedImage(image=result, seed=kwargs["seed"])
+        return result
+
+    return generate
+
+
 def _prepare(ctx, tmp_path, real_spots_path, generate):
     ctx["settings"] = _settings(tmp_path, real_spots_path)
-    ctx["generate"] = Recorder(generate)
+    ctx["generate"] = Recorder(_generated(generate))
     ctx["notify"] = Recorder(lambda n, *a, **k: True)
     ctx["fetch"] = Recorder(lambda n, *a, **k: "clear")
     ctx["deployed"] = []  # what the previous deployment's latest.json says was used recently
@@ -207,6 +219,27 @@ def _previous(ctx):
     (out_dir / "latest.jpg").write_bytes(b"OLD IMAGE")
 
 
+_BROKEN_SPOT_FILES = {
+    "JSON 형식이 아니다": "[{not json",
+    "한 곳만 담고 있다": json.dumps([{"id": "a", "name_ko": "가", "area": "x", "visual": "v"}]),
+    "필수 항목이 빠져 있다": json.dumps([{"id": "a"}, {"id": "b"}]),
+    "목록이 아닌 객체다": json.dumps({"spots": []}),
+    "객체가 아닌 항목을 담고 있다": "[1, 2]",
+    "null 이다": "null",
+    "문자열이 아닌 id 를 담고 있다": json.dumps(
+        [{"id": ["a"], "name_ko": "가", "area": "x", "visual": "v"}]
+    ),
+}
+
+
+@given(parsers.parse("명승지 파일이 {problem}"))
+def _broken_spots(ctx, tmp_path, problem):
+    path = tmp_path / "broken_spots.json"
+    if problem != "없다":
+        path.write_text(_BROKEN_SPOT_FILES[problem], encoding="utf-8")
+    ctx["settings"] = dataclasses.replace(ctx["settings"], spots_path=path)
+
+
 @when(parsers.parse("{slot} 시간대로 {day} 에 실행한다"))
 def _run_once(ctx, slot, day):
     ctx["code"] = _run(ctx, slot, day)
@@ -340,6 +373,19 @@ def _notified(ctx):
     args = ctx["notify"].calls[0][0]
     assert args[0] == WEBHOOK
     assert _spot_in_prompt(ctx).name_ko in args[1]
+
+
+@then("생성기는 호출되지 않았다")
+def _not_generated(ctx):
+    assert ctx["generate"].calls == []
+
+
+@then(parsers.parse('디스코드 알림이 1번 갔고 메시지에 "{text}" 가 들어 있다'))
+def _notified_with(ctx, text):
+    assert len(ctx["notify"].calls) == 1
+    args = ctx["notify"].calls[0][0]
+    assert args[0] == WEBHOOK
+    assert text in args[1]
 
 
 @then(parsers.parse('latest.json 의 달 모양은 "{phase}" 이다'))
@@ -477,3 +523,28 @@ def _best_seed_recorded(ctx):
     assert all(score > config.MAX_IMBALANCE for score in scores)
     best = scores.index(min(scores))
     assert _written(ctx)["seed"] == ctx["generate"].calls[best][1]["seed"]
+
+
+@given("정상 설정과 매번 내부에서 한 번 재시도하고 처음엔 구도가 어긋난 그림을 주는 생성기")
+def _retrying_inside(ctx, tmp_path, real_spots_path):
+    pictures = [_picture_with_busy_top(14), BALANCED]
+
+    def responder(number, *args, **kwargs):
+        return cf_client.GeneratedImage(image=pictures[number - 1], seed=kwargs["seed"] + 1)
+
+    _prepare(ctx, tmp_path, real_spots_path, responder)
+
+
+def _requested_seeds(ctx):
+    return [call[1]["seed"] for call in ctx["generate"].calls]
+
+
+@then("두 번의 생성이 쓸 수 있는 시드 범위가 겹치지 않는다")
+def _seed_ranges_apart(ctx):
+    first, second = _requested_seeds(ctx)
+    assert second - first >= config.MAX_ATTEMPTS
+
+
+@then("latest.json 에 두 번째 생성이 실제로 쓴 시드가 기록된다")
+def _actual_seed_recorded(ctx):
+    assert _written(ctx)["seed"] == _requested_seeds(ctx)[1] + 1

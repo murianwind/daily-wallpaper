@@ -27,6 +27,7 @@ from .config import (
     GEN_HEIGHT,
     GEN_WIDTH,
     KST,
+    MAX_ATTEMPTS,
     MAX_IMBALANCE,
     MOON_VISIBLE_CONDITIONS,
     SKY_SIDES,
@@ -97,9 +98,14 @@ def run(
     """Generate one wallpaper. `now` must be in KST. Returns the process exit code."""
     today = now.date()
     rng = rng or random.SystemRandom()
-    spots = spot_selector.load_spots(settings.spots_path)
     recent = fetch_recent(settings.latest_json_url) if settings.latest_json_url else []
-    spot = spot_selector.choose_spot(spots, recent, rng)
+    try:
+        spots = spot_selector.load_spots(settings.spots_path)
+        spot = spot_selector.choose_spot(spots, recent, rng)
+    except (OSError, ValueError) as exc:  # SpotDataError and JSONDecodeError are ValueErrors
+        logger.error("spot data unusable: %s", exc)
+        notify(settings.webhook_url, f"[daily-wallpaper] {today} {slot} 명승지 데이터 오류: {exc}")
+        return 1
     seed = rng.randrange(_SEED_LIMIT)
     sky_side = rng.choice(SKY_SIDES)
     moon = moon_phase.phase_of(now)
@@ -162,22 +168,22 @@ def _generate_balanced(generate_with_seed, seed: int) -> tuple[bytes, int]:
     """Generate until the composition is good, else keep the least unbalanced picture.
 
     Returns the picture and the seed that made it. A failure after the first picture was received
-    is not fatal: the best picture so far is used.
+    is not fatal: the best picture so far is used. Each attempt starts MAX_ATTEMPTS seeds after the
+    previous one, because the generator's own retries use the seeds in between.
     """
     best: tuple[float, bytes, int] | None = None
     for attempt in range(COMPOSITION_ATTEMPTS):
-        attempt_seed = seed + attempt
         try:
-            raw = generate_with_seed(attempt_seed)
+            generated = generate_with_seed(seed + attempt * MAX_ATTEMPTS)
         except cf_client.GenerationError:
             if best is None:
                 raise
             logger.warning("regeneration failed, using the best picture so far")
             break
-        score = composition.imbalance(raw)
+        score = composition.imbalance(generated.image)
         logger.info("composition imbalance=%.2f (attempt %d)", score, attempt + 1)
         if best is None or score < best[0]:
-            best = (score, raw, attempt_seed)
+            best = (score, generated.image, generated.seed)
         if score <= MAX_IMBALANCE:
             break
     return best[1], best[2]
