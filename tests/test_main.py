@@ -512,6 +512,17 @@ def _unbalanced_then_failing(ctx, tmp_path, real_spots_path):
     _prepare(ctx, tmp_path, real_spots_path, responder)
 
 
+@given("정상 설정과 처음엔 구도가 어긋난 그림을 주고 그다음엔 이미지가 아닌 데이터를 주는 생성기")
+def _unbalanced_then_garbage(ctx, tmp_path, real_spots_path):
+    pictures = [_picture_with_busy_top(14), b"not an image"]
+    _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: pictures[n - 1])
+
+
+@then("latest.json 에 첫 번째 생성의 시드가 기록된다")
+def _first_seed_recorded(ctx):
+    assert _written(ctx)["seed"] == _requested_seeds(ctx)[0]
+
+
 @then(parsers.parse("생성기는 {times:d}번 불렸다"))
 def _generator_calls(ctx, times):
     assert len(ctx["generate"].calls) == times
