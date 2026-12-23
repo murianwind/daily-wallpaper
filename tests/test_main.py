@@ -518,6 +518,12 @@ def _unbalanced_then_garbage(ctx, tmp_path, real_spots_path):
     _prepare(ctx, tmp_path, real_spots_path, lambda n, *a, **k: pictures[n - 1])
 
 
+@then(parsers.re(r'경고 로그에 재생성 실패 원인 "(?P<cause>[^"]+)" (?:가|이) 남는다'))
+def _regeneration_cause_logged(caplog, cause):
+    warnings = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
+    assert any("regeneration failed" in text and cause in text for text in warnings), warnings
+
+
 @then("latest.json 에 첫 번째 생성의 시드가 기록된다")
 def _first_seed_recorded(ctx):
     assert _written(ctx)["seed"] == _requested_seeds(ctx)[0]

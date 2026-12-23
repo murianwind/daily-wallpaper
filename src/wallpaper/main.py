@@ -176,10 +176,10 @@ def _generate_balanced(generate_with_seed, seed: int) -> tuple[bytes, int]:
         try:
             generated = generate_with_seed(seed + attempt * MAX_ATTEMPTS)
             score = composition.imbalance(generated.image)
-        except (cf_client.GenerationError, image_post.ImageProcessingError):
+        except (cf_client.GenerationError, image_post.ImageProcessingError) as exc:
             if best is None:
                 raise
-            logger.warning("regeneration failed, using the best picture so far")
+            logger.warning("regeneration failed, using the best picture so far: %s", exc)
             break
         logger.info("composition imbalance=%.2f (attempt %d)", score, attempt + 1)
         if best is None or score < best[0]:
