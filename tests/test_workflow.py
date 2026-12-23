@@ -1,3 +1,5 @@
+import re
+
 import yaml
 from pytest_bdd import given, parsers, scenarios, then
 
@@ -55,3 +57,23 @@ def _latest_url(workflow):
         "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}"
         "/latest.json"
     )
+
+
+USES_LINE = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+)(.*)$")
+PINNED_ACTION = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+VERSION_COMMENT = re.compile(r"^\s*#\s*v\d+\.\d+\.\d+\s*$")
+
+
+@given("워크플로 파일 원문", target_fixture="workflow_text")
+def _workflow_text():
+    return WORKFLOW_PATH.read_text(encoding="utf-8")
+
+
+@then("모든 액션은 40자리 커밋 SHA 와 버전 주석으로 참조한다")
+def _actions_pinned(workflow_text):
+    uses = [match for line in workflow_text.splitlines() if (match := USES_LINE.match(line))]
+    assert uses, "workflow has no actions to check"
+    for match in uses:
+        reference, comment = match.groups()
+        assert PINNED_ACTION.match(reference), f"not pinned to a commit SHA: {reference}"
+        assert VERSION_COMMENT.match(comment), f"missing version comment: {match.group(0)}"
