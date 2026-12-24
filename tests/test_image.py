@@ -1,6 +1,6 @@
 import io
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from support import capture, png_bytes
@@ -82,6 +82,15 @@ def _cliff_on_right():
 @given("오른쪽 위쪽에 대비가 낮은 절벽이 있는 밝은 768x1664 PNG 이미지", target_fixture="raw")
 def _faint_cliff_on_right():
     return _cliff_picture((0.5, 1.0), sky=240, cliff=120)
+
+
+@given("오른쪽 위에 짙은 구름이 걸친 밝은 768x1664 PNG 이미지", target_fixture="raw")
+def _dense_cloud_on_bright_picture():
+    image = Image.new("L", GEN_SIZE, 170)
+    left = round(GEN_SIZE[0] * 0.65)
+    box = (left, round(GEN_SIZE[1] * 0.10), round(GEN_SIZE[0] * 0.76), round(GEN_SIZE[1] * 0.40))
+    ImageDraw.Draw(image).rectangle(box, fill=245)
+    return _encode(image)
 
 
 @given("위쪽 전체에 절벽이 있는 768x1664 PNG 이미지", target_fixture="raw")
@@ -211,6 +220,8 @@ def _brightest(ctx, x_range, y_range):
         return gray.crop(box).getextrema()[1]
 
 
+# Well inside the cloud patch of the bright picture, in screen pixels (left, top, right, bottom).
+_CLOUD_CORE = (830, 600, 940, 900)
 SKY_ROWS = (0.10, 0.40)
 LEFT_SKY = (0.10, 0.45)
 RIGHT_SKY = (0.55, 0.90)
@@ -252,3 +263,16 @@ def _samples_are_gray(ctx):
 @then("이미지 처리 오류가 발생한다")
 def _processing_error(ctx):
     assert isinstance(ctx["error"], image_post.ImageProcessingError)
+
+
+@then("결과의 구름 안쪽 달 자리에는 달이 얹히지 않았다")
+def _cloud_hides_moon(raw, ctx):
+    cloud_only = image_post.to_wallpaper(raw, 1179, 2556)
+    with (
+        Image.open(io.BytesIO(ctx["result"])) as with_moon,
+        Image.open(io.BytesIO(cloud_only)) as without_moon,
+    ):
+        difference = ImageChops.difference(
+            with_moon.convert("L").crop(_CLOUD_CORE), without_moon.convert("L").crop(_CLOUD_CORE)
+        )
+    assert difference.getextrema()[1] <= 3

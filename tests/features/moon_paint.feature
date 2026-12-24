@@ -47,6 +47,17 @@ Feature: 달 그리기
     When right 쪽에 full 달을 그린다
     Then 구름 안쪽 달 둘레의 픽셀은 구름 밝기 그대로이다
 
+  Scenario: 하늘에 종이 결이 있어도 달 표면은 얼룩지지 않는다
+    Given 종이 결이 있는 어두운 하늘 캔버스
+    When right 쪽에 full 달을 그린다
+    Then 달 안쪽 밝기의 편차는 하늘 결의 편차를 넘지 않는다
+
+  Scenario: 구름이 달 원의 대부분을 덮어도 구름 부분은 가려진다
+    Given 달 자리의 85% 를 짙은 구름이 덮은 캔버스
+    When right 쪽에 full 달을 그린다
+    Then 달 중심에서 오른쪽으로 0.5 반지름 지점은 구름 밝기 그대로이다
+    And 달 중심에서 왼쪽으로 0.5 반지름 지점은 구름 밝기 그대로이다
+
   Scenario: 그믐에는 아무것도 그리지 않는다
     Given 어두운 단색 캔버스
     When right 쪽에 new 달을 그린다

@@ -421,10 +421,10 @@ def _moon_calls(ctx, monkeypatch):
     ctx["moon_calls"] = []
     real_paint = image_post.paint_moon
 
-    def recording_paint(canvas, moon, center):
+    def recording_paint(canvas, moon, center, **kwargs):
         if moon.phase != "new":
             ctx["moon_calls"].append((moon, center))
-        real_paint(canvas, moon, center)
+        real_paint(canvas, moon, center, **kwargs)
 
     monkeypatch.setattr(image_post, "paint_moon", recording_paint)
 
