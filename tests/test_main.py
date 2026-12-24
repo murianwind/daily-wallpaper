@@ -411,26 +411,23 @@ def _both_sides(ctx):
     assert ctx["sides"] == set(config.SKY_SIDES)
 
 
-def _moon_spot_level(ctx):
-    side = _written(ctx)["sky_side"]
+def _brightest_in_sky(ctx):
+    """Highest gray level in the upper part of latest.jpg, where the moon would be painted."""
     with Image.open(ctx["settings"].out_dir / "latest.jpg") as image:
         gray = image.convert("L")
-        return gray.getpixel(
-            (
-                round(gray.width * config.MOON_CENTER_X_RATIOS[side]),
-                round(gray.height * config.MOON_CENTER_Y_RATIO),
-            )
-        )
+        return gray.crop(
+            (0, round(gray.height * 0.10), gray.width, round(gray.height * 0.40))
+        ).getextrema()[1]
 
 
 @then("latest.jpg 의 달 자리는 밝다")
 def _moon_drawn(ctx):
-    assert _moon_spot_level(ctx) > 200
+    assert _brightest_in_sky(ctx) > 200
 
 
 @then("latest.jpg 의 달 자리는 밝지 않다")
 def _moon_not_drawn(ctx):
-    assert _moon_spot_level(ctx) < 150
+    assert _brightest_in_sky(ctx) < 150
 
 
 @given("폭포 명승지만 있는 명승지 파일을 쓴다")

@@ -3,7 +3,8 @@
 The whole painting (sky included) comes from the model. It is trimmed and fitted to the screen, its
 top part is dimmed so the clock and icons stay readable in white, and if it is too bright (so iOS
 would show dark text) its tones are compressed to a dark range, keeping detail. Rain or snow is
-painted over it, then the moon, so the darkening does not dim them.
+painted over it, then the moon in a calm patch of its sky (none if the sky is busy), so the
+darkening does not dim them.
 """
 
 import io
@@ -18,6 +19,7 @@ from .config import (
     TOP_DIM_RATIO,
 )
 from .moon_painter import Moon, paint_moon
+from .moon_spot import find_spot
 from .precipitation import Precipitation, paint_precipitation
 
 JPEG_QUALITY = 92
@@ -48,7 +50,9 @@ def to_wallpaper(
     if precipitation is not None:
         paint_precipitation(canvas, precipitation)
     if moon is not None:
-        paint_moon(canvas, moon)
+        spot = find_spot(canvas, moon.side)
+        if spot is not None:
+            paint_moon(canvas, moon, spot)
 
     # Saved as 3-channel JPEG (neutral chroma costs almost nothing) for maximum iOS compatibility.
     output = io.BytesIO()

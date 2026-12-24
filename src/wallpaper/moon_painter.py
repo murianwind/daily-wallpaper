@@ -6,11 +6,8 @@ from dataclasses import dataclass
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from .config import (
-    MOON_CENTER_X_RATIOS,
-    MOON_CENTER_Y_RATIO,
     MOON_LEVEL,
     MOON_RADIUS_RATIO,
-    SKY_SIDES,
 )
 from .moon_phase import PHASES
 
@@ -26,12 +23,10 @@ class Moon:
     side: str
 
 
-def paint_moon(canvas: Image.Image, moon: Moon) -> None:
+def paint_moon(canvas: Image.Image, moon: Moon, center: tuple[int, int]) -> None:
     """Paint onto a grayscale canvas in place. A new moon has no lit part, so nothing is painted."""
     if moon.phase not in PHASES:
         raise ValueError(f"unknown moon phase: {moon.phase!r}")
-    if moon.side not in SKY_SIDES:
-        raise ValueError(f"unknown moon side: {moon.side!r}")
 
     radius = round(canvas.width * MOON_RADIUS_RATIO)
     margin = 2 * radius  # room for the soft halo around the disc
@@ -41,9 +36,7 @@ def paint_moon(canvas: Image.Image, moon: Moon) -> None:
     halo = layer.filter(ImageFilter.GaussianBlur(radius * _HALO_BLUR_RATIO))
     halo = halo.point(lambda value: round(value * _HALO_STRENGTH))
 
-    center_x = round(canvas.width * MOON_CENTER_X_RATIOS[moon.side])
-    center_y = round(canvas.height * MOON_CENTER_Y_RATIO)
-    top_left = (center_x - layer.width // 2, center_y - layer.height // 2)
+    top_left = (center[0] - layer.width // 2, center[1] - layer.height // 2)
     canvas.paste(MOON_LEVEL, top_left, ImageChops.lighter(layer, halo))
 
 

@@ -16,11 +16,12 @@ def _canvas():
     return Image.new("L", (config.WALLPAPER_WIDTH, config.WALLPAPER_HEIGHT), SKY_LEVEL)
 
 
+SIDE_X_RATIOS = {"left": 0.25, "right": 0.75}
+SPOT_Y_RATIO = 0.25
+
+
 def _center(canvas, side):
-    return (
-        round(canvas.width * config.MOON_CENTER_X_RATIOS[side]),
-        round(canvas.height * config.MOON_CENTER_Y_RATIO),
-    )
+    return (round(canvas.width * SIDE_X_RATIOS[side]), round(canvas.height * SPOT_Y_RATIO))
 
 
 def _radius(canvas):
@@ -31,15 +32,15 @@ def _radius(canvas):
 def _paint(canvas, ctx, side, phase):
     ctx["side"] = side
     before = canvas.copy()
-    moon_painter.paint_moon(canvas, moon_painter.Moon(phase=phase, side=side))
+    moon = moon_painter.Moon(phase=phase, side=side)
+    moon_painter.paint_moon(canvas, moon, _center(canvas, side))
     return before
 
 
 @when(parsers.parse("{side} 쪽에 {phase} 달을 그리려 한다"))
 def _try_paint(canvas, ctx, side, phase):
-    _, ctx["error"] = capture(
-        moon_painter.paint_moon, canvas, moon_painter.Moon(phase=phase, side=side)
-    )
+    moon = moon_painter.Moon(phase=phase, side=side)
+    _, ctx["error"] = capture(moon_painter.paint_moon, canvas, moon, _center(canvas, side))
 
 
 @then("달 중심 픽셀은 밝다")
@@ -85,8 +86,3 @@ def _unchanged(canvas, painted):
 @then("달 입력 오류가 발생한다")
 def _error(ctx):
     assert isinstance(ctx["error"], ValueError)
-
-
-@then("달 중심은 화면 높이의 38% 보다 위에 있다")
-def _moon_is_high(canvas, ctx):
-    assert _center(canvas, ctx["side"])[1] < canvas.height * 0.38

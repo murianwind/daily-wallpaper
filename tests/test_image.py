@@ -1,6 +1,6 @@
 import io
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageDraw, ImageStat
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from support import capture, png_bytes
@@ -62,6 +62,26 @@ def _bright_gray():
 @given("어두운 회색 단색 768x1664 PNG 이미지", target_fixture="raw")
 def _dark_gray():
     return png_bytes(*GEN_SIZE, color=DARK_GRAY, mode="L")
+
+
+def _cliff_picture(x_range):
+    """A flat grey picture with dark bars over the upper part of the given width range."""
+    image = Image.new("L", GEN_SIZE, 140)
+    draw = ImageDraw.Draw(image)
+    top, bottom = round(GEN_SIZE[1] * 0.05), round(GEN_SIZE[1] * 0.40)
+    for x in range(round(GEN_SIZE[0] * x_range[0]), round(GEN_SIZE[0] * x_range[1]), 20):
+        draw.rectangle((x, top, x + 9, bottom), fill=30)
+    return _encode(image)
+
+
+@given("오른쪽 위쪽에 절벽이 있는 768x1664 PNG 이미지", target_fixture="raw")
+def _cliff_on_right():
+    return _cliff_picture((0.5, 1.0))
+
+
+@given("위쪽 전체에 절벽이 있는 768x1664 PNG 이미지", target_fixture="raw")
+def _cliff_across_top():
+    return _cliff_picture((0.0, 1.0))
 
 
 @given("투명 배경 RGBA PNG 이미지", target_fixture="raw")
@@ -173,18 +193,47 @@ def _mean_near_ceiling(ctx):
     assert config.MAX_MEAN_BRIGHTNESS - 12 <= _mean(ctx) <= config.MAX_MEAN_BRIGHTNESS + 2
 
 
-def _moon_spot(ctx, side="right"):
-    return _gray(ctx, config.MOON_CENTER_X_RATIOS[side], config.MOON_CENTER_Y_RATIO)
+def _brightest(ctx, x_range, y_range):
+    """Highest gray level inside the region given as (start, end) width and height ratios."""
+    with Image.open(io.BytesIO(ctx["result"])) as image:
+        gray = image.convert("L")
+        box = (
+            round(gray.width * x_range[0]),
+            round(gray.height * y_range[0]),
+            round(gray.width * x_range[1]),
+            round(gray.height * y_range[1]),
+        )
+        return gray.crop(box).getextrema()[1]
 
 
-@then("결과의 달 자리는 밝다")
-def _moon_spot_bright(ctx):
-    assert _moon_spot(ctx) > 200
+SKY_ROWS = (0.10, 0.40)
+LEFT_SKY = (0.10, 0.45)
+RIGHT_SKY = (0.55, 0.90)
 
 
-@then("결과의 달 자리는 밝지 않다")
-def _moon_spot_not_bright(ctx):
-    assert _moon_spot(ctx) < 150
+@then("결과의 오른쪽 위 하늘에는 달이 있다")
+def _moon_in_right_sky(ctx):
+    assert _brightest(ctx, RIGHT_SKY, SKY_ROWS) > 200
+
+
+@then("결과의 왼쪽 위 하늘에는 달이 있다")
+def _moon_in_left_sky(ctx):
+    assert _brightest(ctx, LEFT_SKY, SKY_ROWS) > 200
+
+
+@then("결과의 오른쪽 위 절벽에는 달이 얹히지 않았다")
+def _no_moon_on_cliff(ctx):
+    assert _brightest(ctx, RIGHT_SKY, SKY_ROWS) < 150
+
+
+@then("결과의 위쪽 하늘에는 달이 없다")
+def _no_moon_in_sky(ctx):
+    assert _brightest(ctx, (0.0, 1.0), SKY_ROWS) < 150
+
+
+@then("결과는 달 없이 변환한 결과와 같다")
+def _same_as_without_moon(raw, ctx):
+    assert ctx["result"] == image_post.to_wallpaper(raw, 1179, 2556)
 
 
 @then("결과의 모든 표본 픽셀은 회색이다")

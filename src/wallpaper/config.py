@@ -32,8 +32,9 @@ COMPOSITION_BOTTOM_START = 0.78
 MAX_IMBALANCE = 0.5
 # A nearly flat middle band must not turn the ratio into noise (edge levels, 0-255).
 MIN_MIDDLE_DETAIL = 1.0
-# Gaussian blur radius applied before measuring edges, so paper grain does not count as detail.
-COMPOSITION_BLUR_RADIUS = 2
+# Gaussian blur radius applied before measuring edges (composition and moon spot), so paper grain
+# does not count as detail.
+EDGE_BLUR_RADIUS = 2
 # Generations per wallpaper when the composition is off; the least unbalanced one is used.
 COMPOSITION_ATTEMPTS = 3
 # iOS picks white text on dark wallpapers, so the picture's mean brightness (0-255) is capped here.
@@ -41,12 +42,16 @@ COMPOSITION_ATTEMPTS = 3
 MAX_MEAN_BRIGHTNESS = 120
 # Darkening lifts black to this level instead of crushing it, so dark ink detail stays readable.
 MIN_BLACK_LEVEL = 24
-# The moon is painted by us (image models draw moon phases unreliably): in the sky above the
-# subject, on the left or right, never at the centre. Sizes and positions are fractions of the
-# screen.
+# The moon is painted by us (image models draw moon phases unreliably), in a calm patch of the sky
+# the model painted: candidate centers are fractions of the screen size, on the left or right and
+# never at the centre, in order of preference (the lock-screen clock sits at about 9-13% of the
+# height). A candidate is calm when the mean edge strength (0-255) in a square window around it,
+# MOON_WINDOW_RADIUS_RATIO moon radii to each side, is at most MOON_MAX_DETAIL.
 MOON_RADIUS_RATIO = 0.045
-MOON_CENTER_Y_RATIO = 0.25
-MOON_CENTER_X_RATIOS = {"left": 0.25, "right": 0.75}
+MOON_SPOT_X_RATIOS = {"left": (0.3, 0.2), "right": (0.7, 0.8)}
+MOON_SPOT_Y_RATIOS = (0.24, 0.30, 0.18, 0.34)
+MOON_WINDOW_RADIUS_RATIO = 2.0
+MOON_MAX_DETAIL = 6.0
 MOON_LEVEL = 235
 # Weather in which the night moon can be seen (anything else hides it behind clouds, rain or fog).
 # Rain and snow are painted over the whole wallpaper after the tone compression, as added brightness

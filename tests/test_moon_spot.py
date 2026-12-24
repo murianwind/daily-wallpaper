@@ -1,0 +1,110 @@
+from PIL import Image, ImageDraw
+from pytest_bdd import given, parsers, scenarios, then, when
+
+from support import capture
+from wallpaper import config, moon_spot
+
+scenarios("features/moon_spot.feature")
+
+BASE = 100
+BAR = 30
+TOP_BAND = (0.05, 0.40)
+
+
+def _flat():
+    return Image.new("L", (config.WALLPAPER_WIDTH, config.WALLPAPER_HEIGHT), BASE)
+
+
+def _bars(canvas, x_range, y_range, spacing=20):
+    """Dark bars over the given (start, end) width and height ratios, standing in for a cliff."""
+    draw = ImageDraw.Draw(canvas)
+    left, right = (round(canvas.width * ratio) for ratio in x_range)
+    top, bottom = (round(canvas.height * ratio) for ratio in y_range)
+    for x in range(left, right, spacing):
+        draw.rectangle((x, top, x + 9, bottom), fill=BAR)
+
+
+@given("디테일이 전혀 없는 캔버스", target_fixture="canvas")
+def _empty():
+    return _flat()
+
+
+@given("오른쪽 위쪽에 디테일이 가득한 캔버스", target_fixture="canvas")
+def _busy_right():
+    canvas = _flat()
+    _bars(canvas, (0.5, 1.0), TOP_BAND)
+    return canvas
+
+
+@given("위쪽 전체에 디테일이 가득한 캔버스", target_fixture="canvas")
+def _busy_top():
+    canvas = _flat()
+    _bars(canvas, (0.0, 1.0), TOP_BAND)
+    return canvas
+
+
+@given(
+    parsers.parse(
+        "위쪽 전체에 디테일이 가득하고 {side} 쪽 {x:f} 지점 {y:f} 높이만 비어 있는 캔버스"
+    ),
+    target_fixture="canvas",
+)
+def _one_calm_spot(side, x, y):
+    canvas = _flat()
+    _bars(canvas, (0.0, 1.0), TOP_BAND)
+    half = round(canvas.width * config.MOON_RADIUS_RATIO * config.MOON_WINDOW_RADIUS_RATIO)
+    center = (round(canvas.width * x), round(canvas.height * y))
+    canvas.paste(BASE, (center[0] - half, center[1] - half, center[0] + half, center[1] + half))
+    return canvas
+
+
+@given("왼쪽 위쪽에 약한 디테일이 있고 오른쪽은 비어 있는 캔버스", target_fixture="canvas")
+def _faint_left():
+    canvas = _flat()
+    _bars(canvas, (0.0, 0.5), TOP_BAND, spacing=400)
+    return canvas
+
+
+@when(parsers.parse("{side} 쪽 달 자리를 찾는다"), target_fixture="spot")
+def _find(canvas, side):
+    return moon_spot.find_spot(canvas, side)
+
+
+@when(parsers.parse("{side} 쪽 달 자리를 찾으려 한다"))
+def _try_find(canvas, ctx, side):
+    _, ctx["error"] = capture(moon_spot.find_spot, canvas, side)
+
+
+def _x_ratio(spot, canvas):
+    return spot[0] / canvas.width
+
+
+@then(parsers.parse("달 자리는 {side} 쪽에 있다"))
+def _on_side(canvas, spot, side):
+    assert spot is not None
+    assert (_x_ratio(spot, canvas) < 0.5) == (side == "left")
+
+
+@then("달 자리는 화면 가운데를 피한다")
+def _off_center(canvas, spot):
+    assert abs(_x_ratio(spot, canvas) - 0.5) >= 0.15
+
+
+@then(parsers.parse("달 자리는 화면 높이의 {percent:d}% 보다 위에 있다"))
+def _high_enough(canvas, spot, percent):
+    assert spot[1] < canvas.height * percent / 100
+
+
+@then(parsers.parse("달 자리는 화면 가로의 {x:f} 지점 세로의 {y:f} 지점이다"))
+def _exact(canvas, spot, x, y):
+    assert spot == (round(canvas.width * x), round(canvas.height * y))
+
+
+@then("달 자리는 없다")
+def _none(spot):
+    assert spot is None
+
+
+@then("달 입력 오류가 발생한다")
+def _error(ctx):
+    assert isinstance(ctx["error"], ValueError)
