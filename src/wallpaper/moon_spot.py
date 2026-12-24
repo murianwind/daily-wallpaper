@@ -28,7 +28,9 @@ def find_spot(canvas, side: str) -> tuple[int, int] | None:
             for x in MOON_SPOT_X_RATIOS[current]
             for y in MOON_SPOT_Y_RATIOS
         ]
-        detail, spot = min((_detail_around(edges, spot, half), spot) for spot in spots)
+        details = [_detail_around(edges, spot, half) for spot in spots]
+        best = min(range(len(spots)), key=details.__getitem__)  # first of equals wins
+        detail, spot = details[best], spots[best]
         if detail <= MOON_MAX_DETAIL:
             return spot
     return None

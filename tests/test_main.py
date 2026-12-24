@@ -4,11 +4,12 @@ import json
 import random
 from datetime import date, datetime
 
+import pytest
 from PIL import Image, ImageDraw, ImageStat
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from support import Recorder, capture, png_bytes
-from wallpaper import cf_client, composition, config, main, spot_selector
+from wallpaper import cf_client, composition, config, image_post, main, spot_selector
 from wallpaper.config import SLOTS
 
 scenarios("features/main.feature")
@@ -411,23 +412,31 @@ def _both_sides(ctx):
     assert ctx["sides"] == set(config.SKY_SIDES)
 
 
-def _brightest_in_sky(ctx):
-    """Highest gray level in the upper part of latest.jpg, where the moon would be painted."""
-    with Image.open(ctx["settings"].out_dir / "latest.jpg") as image:
-        gray = image.convert("L")
-        return gray.crop(
-            (0, round(gray.height * 0.10), gray.width, round(gray.height * 0.40))
-        ).getextrema()[1]
+@pytest.fixture(autouse=True)
+def _moon_calls(ctx, monkeypatch):
+    """Record every moon painting, so tests do not have to find the moon in the pixels.
+
+    A new moon has no lit part and paints nothing, so it is not recorded.
+    """
+    ctx["moon_calls"] = []
+    real_paint = image_post.paint_moon
+
+    def recording_paint(canvas, moon, center):
+        if moon.phase != "new":
+            ctx["moon_calls"].append((moon, center))
+        real_paint(canvas, moon, center)
+
+    monkeypatch.setattr(image_post, "paint_moon", recording_paint)
 
 
-@then("latest.jpg 의 달 자리는 밝다")
+@then("달이 그려졌다")
 def _moon_drawn(ctx):
-    assert _brightest_in_sky(ctx) > 200
+    assert len(ctx["moon_calls"]) == 1
 
 
-@then("latest.jpg 의 달 자리는 밝지 않다")
+@then("달은 그려지지 않았다")
 def _moon_not_drawn(ctx):
-    assert _brightest_in_sky(ctx) < 150
+    assert ctx["moon_calls"] == []
 
 
 @given("폭포 명승지만 있는 명승지 파일을 쓴다")

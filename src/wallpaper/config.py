@@ -46,12 +46,13 @@ MIN_BLACK_LEVEL = 24
 # the model painted: candidate centers are fractions of the screen size, on the left or right and
 # never at the centre, in order of preference (the lock-screen clock sits at about 9-13% of the
 # height). A candidate is calm when the mean edge strength (0-255) in a square window around it,
-# MOON_WINDOW_RADIUS_RATIO moon radii to each side, is at most MOON_MAX_DETAIL.
+# MOON_WINDOW_RADIUS_RATIO moon radii to each side, is at most MOON_MAX_DETAIL. Measured on three
+# generated winter day pictures: open sky 1.0-1.4, cloud edges up to about 2.0, cliffs 2.3-3.8.
 MOON_RADIUS_RATIO = 0.045
 MOON_SPOT_X_RATIOS = {"left": (0.3, 0.2), "right": (0.7, 0.8)}
 MOON_SPOT_Y_RATIOS = (0.24, 0.30, 0.18, 0.34)
 MOON_WINDOW_RADIUS_RATIO = 2.0
-MOON_MAX_DETAIL = 6.0
+MOON_MAX_DETAIL = 2.0
 MOON_LEVEL = 235
 # Weather in which the night moon can be seen (anything else hides it behind clouds, rain or fog).
 # Rain and snow are painted over the whole wallpaper after the tone compression, as added brightness

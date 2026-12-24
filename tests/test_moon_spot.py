@@ -58,6 +58,20 @@ def _one_calm_spot(side, x, y):
     return canvas
 
 
+@given(
+    "오른쪽 후보 자리마다 달 원 안만 비어 있고 둘레에 디테일이 있는 캔버스", target_fixture="canvas"
+)
+def _busy_around_discs():
+    canvas = _flat()
+    _bars(canvas, (0.5, 1.0), TOP_BAND)
+    disc = round(canvas.width * config.MOON_RADIUS_RATIO * 0.8)
+    for x_ratio in config.MOON_SPOT_X_RATIOS["right"]:
+        for y_ratio in config.MOON_SPOT_Y_RATIOS:
+            x, y = round(canvas.width * x_ratio), round(canvas.height * y_ratio)
+            canvas.paste(BASE, (x - disc, y - disc, x + disc, y + disc))
+    return canvas
+
+
 @given("왼쪽 위쪽에 약한 디테일이 있고 오른쪽은 비어 있는 캔버스", target_fixture="canvas")
 def _faint_left():
     canvas = _flat()
@@ -98,6 +112,13 @@ def _high_enough(canvas, spot, percent):
 @then(parsers.parse("달 자리는 화면 가로의 {x:f} 지점 세로의 {y:f} 지점이다"))
 def _exact(canvas, spot, x, y):
     assert spot == (round(canvas.width * x), round(canvas.height * y))
+
+
+@then(parsers.parse("달 자리는 설정의 {side} 쪽 첫 번째 후보 자리이다"))
+def _first_candidate(canvas, spot, side):
+    expected_x = config.MOON_SPOT_X_RATIOS[side][0]
+    expected_y = config.MOON_SPOT_Y_RATIOS[0]
+    assert spot == (round(canvas.width * expected_x), round(canvas.height * expected_y))
 
 
 @then("달 자리는 없다")
