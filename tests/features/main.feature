@@ -113,20 +113,20 @@ Feature: 배경화면 생성 실행
     Given 정상 설정과 정상 동작하는 생성기
     And 날씨가 "<weather>" 으로 조회된다
     When <slot> 시간대로 <day> 에 실행한다
-    Then latest.jpg 의 달 자리는 <result>
+    Then <result>
 
     Examples:
       | slot  | day        | weather        | result        |
-      | night | 2026-11-20 | clear          | 밝다          |
-      | night | 2026-11-20 | partly_cloudy  | 밝다          |
-      | night | 2026-11-20 | unknown        | 밝다          |
-      | night | 2026-11-20 | overcast       | 밝지 않다     |
-      | night | 2026-11-20 | fog            | 밝지 않다     |
-      | night | 2026-11-20 | rain           | 밝지 않다     |
-      | night | 2026-11-20 | snow           | 밝지 않다     |
-      | night | 2026-11-20 | thunderstorm   | 밝지 않다     |
-      | night | 2026-11-09 | clear          | 밝지 않다     |
-      | day   | 2026-11-20 | clear          | 밝지 않다     |
+      | night | 2026-11-20 | clear          | 달이 그려졌다 |
+      | night | 2026-11-20 | partly_cloudy  | 달이 그려졌다 |
+      | night | 2026-11-20 | unknown        | 달이 그려졌다 |
+      | night | 2026-11-20 | overcast       | 달은 그려지지 않았다 |
+      | night | 2026-11-20 | fog            | 달은 그려지지 않았다 |
+      | night | 2026-11-20 | rain           | 달은 그려지지 않았다 |
+      | night | 2026-11-20 | snow           | 달은 그려지지 않았다 |
+      | night | 2026-11-20 | thunderstorm   | 달은 그려지지 않았다 |
+      | night | 2026-11-09 | clear          | 달은 그려지지 않았다 |
+      | day   | 2026-11-20 | clear          | 달은 그려지지 않았다 |
 
   Scenario: 생성이 실패하면 기존 이미지를 유지하고 알린 뒤 1 을 돌려준다
     Given 정상 설정과 항상 실패하는 생성기

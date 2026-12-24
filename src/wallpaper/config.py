@@ -32,8 +32,9 @@ COMPOSITION_BOTTOM_START = 0.78
 MAX_IMBALANCE = 0.5
 # A nearly flat middle band must not turn the ratio into noise (edge levels, 0-255).
 MIN_MIDDLE_DETAIL = 1.0
-# Gaussian blur radius applied before measuring edges, so paper grain does not count as detail.
-COMPOSITION_BLUR_RADIUS = 2
+# Gaussian blur radius applied before measuring edges (composition and moon spot), so paper grain
+# does not count as detail.
+EDGE_BLUR_RADIUS = 2
 # Generations per wallpaper when the composition is off; the least unbalanced one is used.
 COMPOSITION_ATTEMPTS = 3
 # iOS picks white text on dark wallpapers, so the picture's mean brightness (0-255) is capped here.
@@ -41,12 +42,27 @@ COMPOSITION_ATTEMPTS = 3
 MAX_MEAN_BRIGHTNESS = 120
 # Darkening lifts black to this level instead of crushing it, so dark ink detail stays readable.
 MIN_BLACK_LEVEL = 24
-# The moon is painted by us (image models draw moon phases unreliably): in the sky above the
-# subject, on the left or right, never at the centre. Sizes and positions are fractions of the
-# screen.
+# The moon is painted by us (image models draw moon phases unreliably), in a calm patch of the sky
+# the model painted: candidate centers are fractions of the screen size, on the left or right and
+# never at the centre, and clear of the lock-screen clock (about 9-13% of the height). The calmest
+# candidate wins; the order listed here only breaks exact ties. A candidate is calm when the mean
+# edge strength (0-255) in a square window around it, MOON_WINDOW_RADIUS_RATIO moon radii to each
+# side, is at most MOON_MAX_DETAIL, and the window is not darker than MOON_MIN_BRIGHTNESS_RATIO of
+# the sky (median of the brighter half of the candidate windows; a flat dark silhouette is quiet
+# too, but it is not sky). Detail is measured after the top dimming but before the tone
+# compression, whose contrast loss depends on how bright the picture is. Measured on generated
+# winter pictures after both steps, three by day and two by night: open sky 1.0-1.8, horizon haze
+# and cloud edges 2.0-2.4, cliffs 2.3-4.8; windows on cliffs had 0.45-0.75 of the brightness of
+# the open sky. Known limit: if clear sky covers only a few candidates (a mountain fills almost
+# all of the upper third), the sky's brightness reference falls to the mountain's and a texture-less
+# mountain can pass; this is rare, and taking a brighter reference would let fog on several windows
+# push real sky out instead.
 MOON_RADIUS_RATIO = 0.045
-MOON_CENTER_Y_RATIO = 0.25
-MOON_CENTER_X_RATIOS = {"left": 0.25, "right": 0.75}
+MOON_SPOT_X_RATIOS = {"left": (0.3, 0.2), "right": (0.7, 0.8)}
+MOON_SPOT_Y_RATIOS = (0.24, 0.30, 0.18, 0.34)
+MOON_WINDOW_RADIUS_RATIO = 2.0
+MOON_MAX_DETAIL = 2.0
+MOON_MIN_BRIGHTNESS_RATIO = 0.6
 MOON_LEVEL = 235
 # Weather in which the night moon can be seen (anything else hides it behind clouds, rain or fog).
 # Rain and snow are painted over the whole wallpaper after the tone compression, as added brightness
