@@ -64,19 +64,24 @@ def _dark_gray():
     return png_bytes(*GEN_SIZE, color=DARK_GRAY, mode="L")
 
 
-def _cliff_picture(x_range):
-    """A flat grey picture with dark bars over the upper part of the given width range."""
-    image = Image.new("L", GEN_SIZE, 140)
+def _cliff_picture(x_range, sky=140, cliff=30):
+    """A flat grey picture with bars over the upper part of the given width range."""
+    image = Image.new("L", GEN_SIZE, sky)
     draw = ImageDraw.Draw(image)
     top, bottom = round(GEN_SIZE[1] * 0.05), round(GEN_SIZE[1] * 0.40)
     for x in range(round(GEN_SIZE[0] * x_range[0]), round(GEN_SIZE[0] * x_range[1]), 20):
-        draw.rectangle((x, top, x + 9, bottom), fill=30)
+        draw.rectangle((x, top, x + 9, bottom), fill=cliff)
     return _encode(image)
 
 
 @given("오른쪽 위쪽에 절벽이 있는 768x1664 PNG 이미지", target_fixture="raw")
 def _cliff_on_right():
     return _cliff_picture((0.5, 1.0))
+
+
+@given("오른쪽 위쪽에 대비가 낮은 절벽이 있는 밝은 768x1664 PNG 이미지", target_fixture="raw")
+def _faint_cliff_on_right():
+    return _cliff_picture((0.5, 1.0), sky=240, cliff=120)
 
 
 @given("위쪽 전체에 절벽이 있는 768x1664 PNG 이미지", target_fixture="raw")

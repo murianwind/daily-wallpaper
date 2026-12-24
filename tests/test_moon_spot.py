@@ -11,6 +11,7 @@ scenarios("features/moon_spot.feature")
 
 BASE = 100
 BAR = 30
+DARK = 40
 TOP_BAND = (0.05, 0.40)
 
 
@@ -36,6 +37,27 @@ def _empty():
 def _busy_right():
     canvas = _flat()
     _bars(canvas, (0.5, 1.0), TOP_BAND)
+    return canvas
+
+
+def _dark_mass(canvas, x_range):
+    """A texture-less dark patch over the top band, standing in for a flat silhouette."""
+    left, right = (round(canvas.width * ratio) for ratio in x_range)
+    top, bottom = (round(canvas.height * ratio) for ratio in TOP_BAND)
+    canvas.paste(DARK, (left, top, right, bottom))
+
+
+@given("오른쪽 위쪽에 무늬 없는 어두운 덩어리가 있는 캔버스", target_fixture="canvas")
+def _dark_mass_on_right():
+    canvas = _flat()
+    _dark_mass(canvas, (0.5, 1.0))
+    return canvas
+
+
+@given("위쪽 전체가 무늬 없이 어두운 캔버스", target_fixture="canvas")
+def _dark_everywhere():
+    canvas = _flat()
+    _dark_mass(canvas, (0.0, 1.0))
     return canvas
 
 

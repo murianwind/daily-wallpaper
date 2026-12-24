@@ -46,13 +46,16 @@ def to_wallpaper(
     moon: Moon | None = None,
     precipitation: Precipitation | None = None,
 ) -> bytes:
-    canvas = _compress_tones(_dim_top(_cover_fit(_trim_edges(open_gray(raw)), width, height)))
+    fitted = _dim_top(_cover_fit(_trim_edges(open_gray(raw)), width, height))
+    # The moon's spot is judged before the tones are compressed: compression shrinks contrast by a
+    # factor that depends on how bright the picture is, and a bright picture must not make a cliff
+    # look calm.
+    spot = find_spot(fitted, moon.side) if moon is not None else None
+    canvas = _compress_tones(fitted)
     if precipitation is not None:
         paint_precipitation(canvas, precipitation)
-    if moon is not None:
-        spot = find_spot(canvas, moon.side)
-        if spot is not None:
-            paint_moon(canvas, moon, spot)
+    if moon is not None and spot is not None:
+        paint_moon(canvas, moon, spot)
 
     # Saved as 3-channel JPEG (neutral chroma costs almost nothing) for maximum iOS compatibility.
     output = io.BytesIO()
