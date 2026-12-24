@@ -69,7 +69,10 @@ MOON_LEVEL = 235
 # paper grain is not mistaken for cloud. Parts brighter than the sky by more than
 # MOON_CLOUD_TOLERANCE count as cloud, and the moon fades out over the next MOON_CLOUD_RANGE gray
 # levels. Limit: a cloud covering more than the remaining share (about 75%) of the window evenly
-# is indistinguishable from bright sky and does not hide the moon.
+# is indistinguishable from bright sky and does not hide the moon. The opposite also happens: if
+# more than about a quarter of the window is much darker than the rest (a mountain foot or ink wash
+# at its edge), clear sky next to it reads as cloud and the moon fades. Measured on real pictures'
+# calm windows the moon stayed fully visible, so the percentile is kept as is.
 MOON_SKY_PERCENTILE = 0.25
 MOON_CLOUD_TOLERANCE = 10
 MOON_CLOUD_RANGE = 60
