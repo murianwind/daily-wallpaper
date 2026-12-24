@@ -44,10 +44,13 @@ MAX_MEAN_BRIGHTNESS = 120
 MIN_BLACK_LEVEL = 24
 # The moon is painted by us (image models draw moon phases unreliably), in a calm patch of the sky
 # the model painted: candidate centers are fractions of the screen size, on the left or right and
-# never at the centre, in order of preference (the lock-screen clock sits at about 9-13% of the
-# height). A candidate is calm when the mean edge strength (0-255) in a square window around it,
-# MOON_WINDOW_RADIUS_RATIO moon radii to each side, is at most MOON_MAX_DETAIL. Measured on three
-# generated winter day pictures: open sky 1.0-1.4, cloud edges up to about 2.0, cliffs 2.3-3.8.
+# never at the centre, and clear of the lock-screen clock (about 9-13% of the height). The calmest
+# candidate wins; the order listed here only breaks exact ties. A candidate is calm when the mean
+# edge strength (0-255) in a square window around it, MOON_WINDOW_RADIUS_RATIO moon radii to each
+# side, is at most MOON_MAX_DETAIL. Measured on the
+# finished canvas (after the top dimming and tone compression) of generated winter pictures, three
+# by day (mean brightness 120, compressed) and two by night (104 uncompressed and 120): open sky
+# 1.0-1.8, horizon haze and cloud edges 2.0-2.4, cliffs 2.3-4.8.
 MOON_RADIUS_RATIO = 0.045
 MOON_SPOT_X_RATIOS = {"left": (0.3, 0.2), "right": (0.7, 0.8)}
 MOON_SPOT_Y_RATIOS = (0.24, 0.30, 0.18, 0.34)

@@ -50,6 +50,21 @@ Feature: 달 자리 찾기
     When right 쪽 달 자리를 찾는다
     Then 달 자리는 없다
 
+  Scenario: 고른 자리와 그 둘레의 윤곽선 밀도를 로그로 남긴다
+    Given 디테일이 전혀 없는 캔버스
+    When right 쪽 달 자리를 찾는다
+    Then 로그에 "moon spot=" 와 "side=right" 와 "detail=0.00" 가 들어 있다
+
+  Scenario: 반대쪽으로 옮겼으면 옮긴 쪽을 로그로 남긴다
+    Given 오른쪽 위쪽에 디테일이 가득한 캔버스
+    When right 쪽 달 자리를 찾는다
+    Then 로그에 "side=left" 가 들어 있다
+
+  Scenario: 달 자리가 없으면 그 사실과 가장 낮은 윤곽선 밀도를 로그로 남긴다
+    Given 위쪽 전체에 디테일이 가득한 캔버스
+    When right 쪽 달 자리를 찾는다
+    Then 로그에 "no calm spot for the moon" 와 "least detail=" 가 들어 있다
+
   Scenario: 알 수 없는 쪽은 거부된다
     Given 디테일이 전혀 없는 캔버스
     When center 쪽 달 자리를 찾으려 한다

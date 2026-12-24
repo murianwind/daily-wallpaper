@@ -1,3 +1,6 @@
+import logging
+import re
+
 from PIL import Image, ImageDraw
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -80,7 +83,8 @@ def _faint_left():
 
 
 @when(parsers.parse("{side} 쪽 달 자리를 찾는다"), target_fixture="spot")
-def _find(canvas, side):
+def _find(canvas, side, caplog):
+    caplog.set_level(logging.INFO, logger=moon_spot.logger.name)
     return moon_spot.find_spot(canvas, side)
 
 
@@ -119,6 +123,13 @@ def _first_candidate(canvas, spot, side):
     expected_x = config.MOON_SPOT_X_RATIOS[side][0]
     expected_y = config.MOON_SPOT_Y_RATIOS[0]
     assert spot == (round(canvas.width * expected_x), round(canvas.height * expected_y))
+
+
+@then(parsers.re(r'로그에 (?P<fragments>".*") 가 들어 있다'))
+def _logged(caplog, fragments):
+    text = "\n".join(record.getMessage() for record in caplog.records)
+    for fragment in re.findall(r'"([^"]*)"', fragments):
+        assert fragment in text
 
 
 @then("달 자리는 없다")

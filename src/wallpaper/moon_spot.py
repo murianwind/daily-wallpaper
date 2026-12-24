@@ -1,5 +1,7 @@
 """Pick where to paint the moon: a calm patch of the sky the model painted."""
 
+import logging
+
 from .config import (
     MOON_MAX_DETAIL,
     MOON_RADIUS_RATIO,
@@ -10,18 +12,22 @@ from .config import (
 )
 from .edges import edge_map, mean_detail
 
+logger = logging.getLogger(__name__)
+
 
 def find_spot(canvas, side: str) -> tuple[int, int] | None:
     """Center for the moon, or None when no calm spot exists.
 
     The preferred side is tried first, then the other one. On each side the spot with the least
-    detail around it wins; ties go to the candidate listed first in the config.
+    detail around it wins (it is not a ranking of the candidates: the config order only breaks
+    exact ties). The choice, or the lack of one, is logged with the detail that decided it.
     """
     if side not in SKY_SIDES:
         raise ValueError(f"unknown moon side: {side!r}")
     edges = edge_map(canvas)
     half = round(canvas.width * MOON_RADIUS_RATIO * MOON_WINDOW_RADIUS_RATIO)
     other = next(candidate for candidate in SKY_SIDES if candidate != side)
+    least = float("inf")
     for current in (side, other):
         spots = [
             (round(canvas.width * x), round(canvas.height * y))
@@ -32,7 +38,10 @@ def find_spot(canvas, side: str) -> tuple[int, int] | None:
         best = min(range(len(spots)), key=details.__getitem__)  # first of equals wins
         detail, spot = details[best], spots[best]
         if detail <= MOON_MAX_DETAIL:
+            logger.info("moon spot=%s side=%s detail=%.2f", spot, current, detail)
             return spot
+        least = min(least, detail)
+    logger.info("no calm spot for the moon (least detail=%.2f)", least)
     return None
 
 
