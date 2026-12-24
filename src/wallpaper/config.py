@@ -64,6 +64,12 @@ MOON_WINDOW_RADIUS_RATIO = 2.0
 MOON_MAX_DETAIL = 2.0
 MOON_MIN_BRIGHTNESS_RATIO = 0.6
 MOON_LEVEL = 235
+# Clouds hide the moon: the sky level is the MOON_SKY_PERCENTILE brightness within the moon's
+# disc area; parts of the picture brighter than it count as cloud, and the moon fades out over
+# MOON_CLOUD_RANGE gray levels above it (fully hidden at that much brighter or more). A cloud
+# that fills the whole disc evenly is indistinguishable from bright sky and does not hide it.
+MOON_SKY_PERCENTILE = 0.25
+MOON_CLOUD_RANGE = 60
 # Weather in which the night moon can be seen (anything else hides it behind clouds, rain or fog).
 # Rain and snow are painted over the whole wallpaper after the tone compression, as added brightness
 # (0-255): thin slanted streaks for rain (and thunderstorms), soft dots for snow.

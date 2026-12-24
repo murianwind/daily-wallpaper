@@ -6,12 +6,15 @@ from dataclasses import dataclass
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from .config import (
+    MOON_CLOUD_RANGE,
     MOON_LEVEL,
     MOON_RADIUS_RATIO,
+    MOON_SKY_PERCENTILE,
 )
 from .moon_phase import PHASES
 
 _SUPERSAMPLE = 4
+_OPAQUE = 255
 _HALO_BLUR_RATIO = 0.6  # of the moon radius
 _HALO_STRENGTH = 0.35
 _WAXING_PHASES = PHASES[1 : PHASES.index("full") + 1]
@@ -37,7 +40,32 @@ def paint_moon(canvas: Image.Image, moon: Moon, center: tuple[int, int]) -> None
     halo = halo.point(lambda value: round(value * _HALO_STRENGTH))
 
     top_left = (center[0] - layer.width // 2, center[1] - layer.height // 2)
-    canvas.paste(MOON_LEVEL, top_left, ImageChops.lighter(layer, halo))
+    area = (top_left[0], top_left[1], top_left[0] + layer.width, top_left[1] + layer.height)
+    uncovered = _uncovered_by_clouds(canvas, center, radius, area)
+    canvas.paste(
+        MOON_LEVEL, top_left, ImageChops.multiply(ImageChops.lighter(layer, halo), uncovered)
+    )
+
+
+def _uncovered_by_clouds(canvas, center, radius, area) -> Image.Image:
+    """Mask of `area` (255 = moon visible) fading out where the picture is brighter than sky."""
+    disc = canvas.crop(
+        (center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius)
+    )
+    sky = _percentile(disc, MOON_SKY_PERCENTILE)
+    return canvas.crop(area).point(
+        lambda level: round(_OPAQUE * (1 - min(1.0, max(0.0, (level - sky) / MOON_CLOUD_RANGE))))
+    )
+
+
+def _percentile(image: Image.Image, fraction: float) -> int:
+    target = fraction * image.width * image.height
+    seen = 0
+    for level, count in enumerate(image.histogram()):
+        seen += count
+        if seen >= target:
+            return level
+    return _OPAQUE
 
 
 def _lit_part(radius: int, phase: str) -> Image.Image:

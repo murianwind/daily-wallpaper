@@ -31,6 +31,22 @@ Feature: 달 그리기
       | last_quarter    | 0.5   | 어둡다      | 0.5  | 밝다       |
       | waning_crescent | 0.2   | 어둡다      | 0.85 | 밝다       |
 
+  Scenario: 밝은 구름이 달의 한쪽을 덮으면 그 부분은 구름이 가린다
+    Given 달 자리 오른쪽 절반을 짙은 구름이 덮은 캔버스
+    When right 쪽에 full 달을 그린다
+    Then 달 중심에서 오른쪽으로 0.5 반지름 지점은 구름 밝기 그대로이다
+    And 달 중심에서 왼쪽으로 0.5 반지름 지점은 밝다
+
+  Scenario: 옅은 구름은 달을 반쯤 가린다
+    Given 달 자리 오른쪽 절반을 옅은 구름이 덮은 캔버스
+    When right 쪽에 full 달을 그린다
+    Then 달 중심에서 오른쪽으로 0.5 반지름 지점은 구름과 달 사이의 밝기이다
+
+  Scenario: 구름 위로는 달무리도 번지지 않는다
+    Given 달 자리 오른쪽 절반을 짙은 구름이 덮은 캔버스
+    When right 쪽에 full 달을 그린다
+    Then 구름 안쪽 달 둘레의 픽셀은 구름 밝기 그대로이다
+
   Scenario: 그믐에는 아무것도 그리지 않는다
     Given 어두운 단색 캔버스
     When right 쪽에 new 달을 그린다
