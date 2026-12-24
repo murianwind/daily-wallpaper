@@ -12,6 +12,7 @@ scenarios("features/moon_spot.feature")
 BASE = 100
 BAR = 30
 DARK = 40
+FOG = 200
 TOP_BAND = (0.05, 0.40)
 
 
@@ -26,6 +27,13 @@ def _bars(canvas, x_range, y_range, spacing=20):
     top, bottom = (round(canvas.height * ratio) for ratio in y_range)
     for x in range(left, right, spacing):
         draw.rectangle((x, top, x + 9, bottom), fill=BAR)
+
+
+def _bars_in(canvas, box):
+    """Dark bars of the cliff kind inside a pixel box (so the box has detail)."""
+    draw = ImageDraw.Draw(canvas)
+    for x in range(box[0], box[2], 20):
+        draw.rectangle((x, box[1], x + 9, box[3]), fill=BAR)
 
 
 @given("디테일이 전혀 없는 캔버스", target_fixture="canvas")
@@ -51,6 +59,19 @@ def _dark_mass(canvas, x_range):
 def _dark_mass_on_right():
     canvas = _flat()
     _dark_mass(canvas, (0.5, 1.0))
+    return canvas
+
+
+@given("어두운 하늘의 오른쪽 첫 번째 후보 자리만 밝은 안개가 덮은 캔버스", target_fixture="canvas")
+def _fog_on_one_spot():
+    canvas = _flat()
+    _dark_mass(canvas, (0.0, 1.0))
+    half = round(canvas.width * config.MOON_RADIUS_RATIO * config.MOON_WINDOW_RADIUS_RATIO)
+    x_ratio, y_ratio = config.MOON_SPOT_X_RATIOS["right"][0], config.MOON_SPOT_Y_RATIOS[0]
+    x, y = round(canvas.width * x_ratio), round(canvas.height * y_ratio)
+    fog = (x - half, y - half, x + half, y + half)
+    canvas.paste(FOG, fog)
+    _bars_in(canvas, fog)
     return canvas
 
 

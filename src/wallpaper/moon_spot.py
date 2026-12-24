@@ -1,6 +1,7 @@
 """Pick where to paint the moon: a calm patch of the sky the model painted."""
 
 import logging
+import statistics
 
 from PIL import ImageStat
 
@@ -21,8 +22,9 @@ logger = logging.getLogger(__name__)
 def find_spot(canvas, side: str) -> tuple[int, int] | None:
     """Center for the moon, or None when no calm spot exists.
 
-    A spot is calm when little detail lies around it and it is not clearly darker than the
-    brightest candidate (a flat dark silhouette has no detail either, but it is not sky). The
+    A spot is calm when little detail lies around it and it is not clearly darker than the sky
+    (a flat dark silhouette has no detail either, but it is not sky; the sky's brightness is the
+    median of the brighter half of the candidates, so one patch of fog does not set it). The
     preferred side is tried first, then the other one. On each side the calm spot with the least
     detail wins (it is not a ranking of the candidates: the config order only breaks exact ties).
     The choice, or the lack of one, is logged with the detail that decided it.
@@ -38,7 +40,9 @@ def find_spot(canvas, side: str) -> tuple[int, int] | None:
         for side_spots in spots.values()
         for spot in side_spots
     }
-    floor = max(brightness.values()) * MOON_MIN_BRIGHTNESS_RATIO
+    floor = _sky_brightness(brightness.values()) * MOON_MIN_BRIGHTNESS_RATIO
+    dark = sum(1 for level in brightness.values() if level < floor)
+    logger.info("brightness floor=%.0f dark spots=%d", floor, dark)
     least = float("inf")
     for current in (side, other):
         lit = [spot for spot in spots[current] if brightness[spot] >= floor]
@@ -52,6 +56,11 @@ def find_spot(canvas, side: str) -> tuple[int, int] | None:
         least = min(least, details[best])
     logger.info("no calm spot for the moon (least detail=%.2f)", least)
     return None
+
+
+def _sky_brightness(levels) -> float:
+    brighter_half = sorted(levels, reverse=True)[: max(1, len(levels) // 2)]
+    return statistics.median(brighter_half)
 
 
 def _candidate_spots(canvas, side: str) -> list[tuple[int, int]]:

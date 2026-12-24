@@ -45,6 +45,16 @@ Feature: 달 자리 찾기
     When right 쪽 달 자리를 찾는다
     Then 달 자리는 right 쪽에 있다
 
+  Scenario: 밝은 안개가 한 자리만 덮어도 어두운 하늘의 빈자리를 찾는다
+    Given 어두운 하늘의 오른쪽 첫 번째 후보 자리만 밝은 안개가 덮은 캔버스
+    When right 쪽 달 자리를 찾는다
+    Then 달 자리는 right 쪽에 있다
+
+  Scenario: 밝기 때문에 제외된 자리가 있으면 기준 밝기와 제외한 수를 로그로 남긴다
+    Given 오른쪽 위쪽에 무늬 없는 어두운 덩어리가 있는 캔버스
+    When right 쪽 달 자리를 찾는다
+    Then 로그에 "brightness floor=" 와 "dark spots=8" 가 들어 있다
+
   Scenario: 달 원 안은 비어 있어도 원 둘레에 디테일이 있으면 그 자리를 피한다
     Given 오른쪽 후보 자리마다 달 원 안만 비어 있고 둘레에 디테일이 있는 캔버스
     When right 쪽 달 자리를 찾는다
