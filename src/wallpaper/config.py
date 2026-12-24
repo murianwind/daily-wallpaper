@@ -53,7 +53,10 @@ MIN_BLACK_LEVEL = 24
 # compression, whose contrast loss depends on how bright the picture is. Measured on generated
 # winter pictures after both steps, three by day and two by night: open sky 1.0-1.8, horizon haze
 # and cloud edges 2.0-2.4, cliffs 2.3-4.8; windows on cliffs had 0.45-0.75 of the brightness of
-# the open sky.
+# the open sky. Known limit: if clear sky covers only a few candidates (a mountain fills almost
+# all of the upper third), the sky's brightness reference falls to the mountain's and a texture-less
+# mountain can pass; this is rare, and taking a brighter reference would let fog on several windows
+# push real sky out instead.
 MOON_RADIUS_RATIO = 0.045
 MOON_SPOT_X_RATIOS = {"left": (0.3, 0.2), "right": (0.7, 0.8)}
 MOON_SPOT_Y_RATIOS = (0.24, 0.30, 0.18, 0.34)
