@@ -55,7 +55,7 @@ def to_wallpaper(
     if precipitation is not None:
         paint_precipitation(canvas, precipitation)
     if moon is not None and spot is not None:
-        paint_moon(canvas, moon, spot)
+        paint_moon(canvas, moon, spot, clouds_in=fitted)
 
     # Saved as 3-channel JPEG (neutral chroma costs almost nothing) for maximum iOS compatibility.
     output = io.BytesIO()
