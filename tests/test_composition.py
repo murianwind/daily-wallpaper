@@ -80,6 +80,30 @@ def _sparse_top_dense_middle():
     return _encode(image)
 
 
+def _faint_middle():
+    image = _flat()
+    _add_bars(image, 0.40, 0.65, spacing=160)
+    return image
+
+
+@given("가운데에 옅은 디테일이 있고 가장자리에 종이 테두리가 있는 PNG 이미지", target_fixture="raw")
+def _paper_border():
+    """A border 4% in from each side: inside the trimmed margin, so never seen on screen."""
+    image = _faint_middle()
+    inset_x, inset_y = round(WIDTH * 0.04), round(HEIGHT * 0.04)
+    draw = ImageDraw.Draw(image)
+    for box in (
+        (0, 0, WIDTH, inset_y),
+        (0, HEIGHT - inset_y, WIDTH, HEIGHT),
+        (0, 0, inset_x, HEIGHT),
+        (WIDTH - inset_x, 0, WIDTH, HEIGHT),
+    ):
+        draw.rectangle(box, fill=235)
+    frame = (inset_x, inset_y, WIDTH - inset_x, HEIGHT - inset_y)
+    draw.rectangle(frame, outline=20, width=6)
+    return _encode(image)
+
+
 @given("단색 PNG 이미지", target_fixture="raw")
 def _plain():
     return _encode(_flat())
@@ -119,6 +143,11 @@ def _within_limit(ctx):
 @then("구도 점수는 기준을 넘는다")
 def _over_limit(ctx):
     assert ctx["score"] > config.MAX_IMBALANCE
+
+
+@then("테두리가 없는 같은 그림과 점수가 같다")
+def _same_as_borderless(ctx):
+    assert ctx["score"] == composition.imbalance(_encode(_faint_middle()))
 
 
 @then(parsers.parse("구도 점수는 {expected:d} 이다"))

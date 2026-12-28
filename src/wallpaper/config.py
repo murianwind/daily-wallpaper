@@ -25,7 +25,9 @@ TOP_DIM_RATIO = 0.7
 # Where the model is asked to put things (fractions of the height), and how the result is judged:
 # the detail (edge density) in the top band and in the bottom band must stay below
 # MAX_IMBALANCE times the detail in the middle band, where the subject belongs. The top band is the
-# sky; the bottom band is hidden by the lock-screen widgets and the dock.
+# sky; the bottom band is hidden by the lock-screen widgets and the dock. The bands are fractions of
+# the finished screen: the edges are trimmed off before the picture is judged. It is not scaled to
+# the screen, which would weaken all edge levels and shift what MIN_MIDDLE_DETAIL means.
 COMPOSITION_TOP_END = 0.25
 COMPOSITION_MIDDLE = (0.35, 0.70)
 COMPOSITION_BOTTOM_START = 0.78

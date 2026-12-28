@@ -39,6 +39,11 @@ def open_gray(raw: bytes) -> Image.Image:
         raise ImageProcessingError("generated data is not a valid image") from exc
 
 
+def open_trimmed(raw: bytes) -> Image.Image:
+    """The part of a generated picture that ends up on screen: gray, with its edges trimmed off."""
+    return _trim_edges(open_gray(raw))
+
+
 def to_wallpaper(
     raw: bytes,
     width: int,
@@ -46,7 +51,7 @@ def to_wallpaper(
     moon: Moon | None = None,
     precipitation: Precipitation | None = None,
 ) -> bytes:
-    fitted = _dim_top(_cover_fit(_trim_edges(open_gray(raw)), width, height))
+    fitted = _dim_top(_cover_fit(open_trimmed(raw), width, height))
     # The moon's spot is judged before the tones are compressed: compression shrinks contrast by a
     # factor that depends on how bright the picture is, and a bright picture must not make a cliff
     # look calm.
