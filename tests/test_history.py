@@ -22,10 +22,28 @@ def _deployed(ids):
     return _serve({"recent_spot_ids": _ids(ids)})
 
 
-@given("기록 주소 요청이 연결 오류로 실패한다", target_fixture="http")
+@given("기록 주소가 연결 오류로 실패한다", target_fixture="http")
 def _connection_error():
     def responder(n, *args, **kwargs):
         raise requests.ConnectionError("down")
+
+    return Recorder(responder)
+
+
+@given("기록 주소가 HTTP 503 을 돌려준다", target_fixture="http")
+def _unavailable():
+    return Recorder(lambda n, *a, **k: FakeResponse(503))
+
+
+@given(
+    parsers.parse('기록 주소가 처음 한 번은 연결 오류이고 그다음에는 최근 명승지 "{ids}" 를 준다'),
+    target_fixture="http",
+)
+def _recovers(ids):
+    def responder(n, *args, **kwargs):
+        if n == 1:
+            raise requests.ConnectionError("down")
+        return FakeResponse(200, {"recent_spot_ids": _ids(ids)})
 
     return Recorder(responder)
 
@@ -51,8 +69,9 @@ def _numbers():
 
 
 @when("최근 명승지 기록을 읽는다", target_fixture="loaded")
-def _load(http):
-    return history.fetch_recent_ids(URL, get=http)
+def _load(http, ctx):
+    ctx["sleep"] = Recorder(lambda n, seconds: None)
+    return history.fetch_recent_ids(URL, get=http, sleep=ctx["sleep"])
 
 
 @when(
@@ -79,6 +98,17 @@ def _request(http):
     assert args == (URL,)
     assert "t" in kwargs["params"]
     assert kwargs["headers"]["Cache-Control"] == "no-cache"
+
+
+@then(parsers.parse("요청은 {requests_made:d}번 갔고 그 사이에 {waits:d}번 기다렸다"))
+def _attempts(http, ctx, requests_made, waits):
+    assert len(http.calls) == requests_made
+    assert len(ctx["sleep"].calls) == waits
+
+
+@then(parsers.parse("기다린 시간은 차례로 {first:d}초와 {second:d}초다"))
+def _wait_lengths(ctx, first, second):
+    assert [args[0] for args, _ in ctx["sleep"].calls] == [first, second]
 
 
 @then(parsers.parse('새 기록은 "{ids}" 이다'))
