@@ -92,5 +92,7 @@ WALLPAPER_WIDTH = 1179
 WALLPAPER_HEIGHT = 2556
 
 DEFAULT_MODEL = "@cf/black-forest-labs/flux-2-klein-4b"
+# Waits (seconds) before each new try at reading the deployed spot history after a passing failure.
+HISTORY_RETRY_DELAYS = (2, 5)
 # Total tries per image, kept small so retries stay inside the free daily allowance.
 MAX_ATTEMPTS = 3
