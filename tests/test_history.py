@@ -106,6 +106,11 @@ def _attempts(http, ctx, requests_made, waits):
     assert len(ctx["sleep"].calls) == waits
 
 
+@then(parsers.parse("기다린 시간은 차례로 {first:d}초와 {second:d}초다"))
+def _wait_lengths(ctx, first, second):
+    assert [args[0] for args, _ in ctx["sleep"].calls] == [first, second]
+
+
 @then(parsers.parse('새 기록은 "{ids}" 이다'))
 def _updated_is(updated, ids):
     assert updated == _ids(ids)

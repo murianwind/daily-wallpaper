@@ -44,6 +44,7 @@ Feature: 명승지 사용 기록
     When 최근 명승지 기록을 읽는다
     Then 읽은 기록은 비어 있다
     And 요청은 3번 갔고 그 사이에 2번 기다렸다
+    And 기다린 시간은 차례로 2초와 5초다
 
     Examples:
       | failure                        |
